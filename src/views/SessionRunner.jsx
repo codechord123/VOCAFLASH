@@ -4,25 +4,23 @@ import { ProduceLadder, TrafficLight } from './Speak.jsx'
 import ListenButton from './Listen.jsx'
 import Icon, { Dot } from './Icon.jsx'
 import grammarCourse from '../data/grammar-course.json'
-import unitData from '../data/curriculum/units.json'
 import unitQuizData from '../data/curriculum/unit-quiz.json'
 import gateData from '../data/gate-quiz.json'
-import midexpData from '../data/midexp.json'
-import sceneLines from '../data/scene-lines.json'
 
 // 구문 관문 문항을 quizId로 바로 찾기 위한 평탄 목록
 const GATE_SYNTAX_ALL = Object.values(gateData.syntax).flat()
 import { applyGrade, withProgress } from '../lib/srs.js'
 import { cardsFromMidExpressions } from '../lib/deck.js'
-import { exprsForDay } from '../lib/midexpPlan.js'
 import { addUnitCards } from '../lib/unitCards.js'
 import { DAY_KIND_LABELS, PLAN_DAYS, chapterLabel, completeDay, itemDone, sameDay, unitLabel } from '../lib/plan.js'
-import { REWINDABLE, advanceSession, compileSession, endSession, pauseSession, remainingSecs, rewindSession } from '../lib/session.js'
+import { REWINDABLE, advanceSession, endSession, pauseSession, remainingSecs, rewindSession } from '../lib/session.js'
+import { compileDay } from '../lib/compileDay.js'
 import { addMistakeCards, cardsFromGrammarWrong, cardsFromQuizWrong, cardsFromSpeakWrong } from '../lib/mistakes.js'
-import { UNIT_INTERVALS, UNIT_STAGES, applyUnitReview, buildReview } from '../lib/unitSrs.js'
+import { UNIT_INTERVALS, UNIT_STAGES, applyUnitReview } from '../lib/unitSrs.js'
 import { NIGHT_STOPS, sessionGrade } from '../lib/journey.js'
 import { exprFlip, firstLetters, koToEnClue } from '../lib/clue.js'
 import { candoEvidence } from '../lib/cando.js'
+import { shuffledChoices } from '../lib/choices.js'
 
 // 수업 진행기. 컴파일된 원자 수열을 한 화면씩 통과시킨다.
 //
@@ -31,54 +29,6 @@ import { candoEvidence } from '../lib/cando.js'
 //
 // 진행 위치는 저장본에 있다(plan.session.idx). 지하철에서 닫아도
 // 다시 열면 그 원자에서 이어진다.
-
-function toCycleUnit(ref) {
-  const src =
-    ref.kind === 'grammar'
-      ? grammarCourse.units.find((x) => x.id === ref.id)
-      : unitData.units.find((x) => x.unitId === ref.id)
-  const pool =
-    ref.kind === 'grammar'
-      ? src?.practice ?? []
-      : unitQuizData.quizzes.filter((q) => q.unitId === ref.id)
-  // 관문 전용 풀 — 학습 흐름에 한 번도 나오지 않는, 처음 보는 문항
-  const gate =
-    (ref.kind === 'grammar' ? gateData.grammar[ref.id] : gateData.syntax[ref.id]) ?? []
-  return { id: ref.id, kind: ref.kind, src, pool, gate }
-}
-
-/** 사이클 날(시험·유창성·산출·마일스톤)의 재료 — 표에서 유닛을 모은다. */
-function buildCycleData(today, day, unitSrs, review) {
-  if (today.kind === 'learn') return null
-  const firstSeen = {}
-  for (const r of PLAN_DAYS) {
-    if (r.kind === 'learn' && r.unit && !(r.unit.id in firstSeen)) {
-      firstSeen[r.unit.id] = { day: r.day, cycle: r.cycle, ref: r.unit }
-    }
-  }
-  const cycleRefs = []
-  const pastRefs = []
-  for (const info of Object.values(firstSeen)) {
-    if (info.day > day) continue // 아직 안 배운 유닛은 시험 범위 밖
-    if (info.cycle === today.cycle) cycleRefs.push(info.ref)
-    else pastRefs.push(info.ref)
-  }
-  // 마일스톤의 약점 몫 — 아직 새싹(srs 2)인 유닛. 오늘 복습 슬롯과 겹치지 않게.
-  const reviewIds = new Set(review.map((r) => r.unitId))
-  const weakRefs =
-    today.kind === 'milestone'
-      ? Object.entries(unitSrs ?? {})
-          .filter(([id, s]) => s.srs === 2 && !reviewIds.has(id) && firstSeen[id])
-          .slice(0, 3)
-          .map(([id]) => firstSeen[id].ref)
-      : []
-  const hasPool = (x) => x.src && x.pool.length > 0
-  return {
-    cycleUnits: cycleRefs.map(toCycleUnit).filter((x) => x.src),
-    pastUnits: pastRefs.map(toCycleUnit).filter(hasPool),
-    weakUnits: weakRefs.map(toCycleUnit).filter(hasPool),
-  }
-}
 
 export default function SessionRunner({ state, cards = [], dueCards, settings, commit, onGuide }) {
   const session = state.plan?.session
@@ -92,59 +42,19 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
   const savedWarmups = session?.warmupIds ?? null
   const warmupKey = savedWarmups ? savedWarmups.join('|') : ''
 
-  const compiled = useMemo(() => {
-    const today = compileSession(day, { unitData: null, mistakeDue: [] }).today
-    const u = today.unit
-    const source = u
-      ? u.kind === 'grammar'
-        ? grammarCourse.units.find((x) => x.id === u.id)
-        : unitData.units.find((x) => x.unitId === u.id)
-      : null
-    // 누적 복습 — 끝낸 유닛 중 오늘 due인 것에서 문항을 뽑는다.
-    // 세션 중에는 unitSrs가 변하지 않으므로(반영은 정리에서 한 번)
-    // day 고정 메모 안에서 읽어도 이어하기가 안전하다.
-    const review =
-      today.kind === 'test'
-        ? [] // 시험 날은 시험이 복습이다
-        : buildReview({
-            unitSrs: state.plan?.unitSrs,
-            day,
-            excludeUnitId: u?.id ?? null,
-            grammarUnits: grammarCourse.units,
-            quizzes: unitQuizData.quizzes,
-          })
-    // 콜드 오픈 — 오늘 챕터의 앵커 대사 하나. 수업의 첫 화면은 영화다.
-    const chapterAnchors = unitData.units
-      .flatMap((x) => x.anchors ?? [])
-      .filter((a) => a.chapter === Math.floor(today.chapter))
-    // 그 챕터에 앵커 대사가 없으면 해설 자료에서 뽑아 둔 후보로, 그것도
-    // 없으면 오늘 유닛(없으면 전체)의 대사로 — 첫 화면이 비는 날이 없게.
-    // 예전에는 100일 중 40일이 장면 없이 시작했다.
-    const fallback = sceneLines[String(Math.floor(today.chapter))] ?? []
-    const unitAnchors =
-      u?.kind === 'syntax' ? unitData.units.find((x) => x.unitId === u.id)?.anchors ?? [] : []
-    const pool = chapterAnchors.length
-      ? chapterAnchors
-      : fallback.length
-        ? fallback
-        : unitAnchors.length
-          ? unitAnchors
-          : unitData.units.flatMap((x) => x.anchors ?? [])
-    const scene = pool.length ? pool[(day * 13 + 7) % pool.length] : null
-    return compileSession(day, {
-      unitData: source,
-      quizzes: unitQuizData.quizzes,
-      mistakeDue: savedWarmups
-        ? savedWarmups.map((id) => state.cards.find((c) => c.id === id)).filter(Boolean)
-        : dueCards.filter((c) => c.deck === 'mistake'),
-      review,
-      cycleData: buildCycleData(today, day, state.plan?.unitSrs, review),
-      exprs: exprsForDay(midexpData.expressions, day),
-      scene,
-    })
+  const compiled = useMemo(
+    () =>
+      compileDay({
+        day,
+        plan: state.plan,
+        mistakeDue: savedWarmups
+          ? savedWarmups.map((id) => state.cards.find((c) => c.id === id)).filter(Boolean)
+          : dueCards.filter((c) => c.deck === 'mistake'),
+      }),
     // 날과 워밍업 목록이 같으면 다시 컴파일하지 않는다 — 이어하기의 전제다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day, warmupKey])
+    [day, warmupKey]
+  )
 
   // 처음 연 수업이면 워밍업 목록을 세션에 고정한다
   useEffect(() => {
@@ -408,7 +318,7 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'example':
       return <Example example={atom.example} onNext={onNext} />
     case 'quiz-choice':
-      return <QuizChoice atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
+      return <QuizChoice atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
     case 'quiz-spot':
       return <SpotQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
     case 'quiz-listen':
@@ -947,9 +857,15 @@ function ComboTag({ combo, correct }) {
 }
 
 /** 문항 — 즉시 채점, 틀리면 왜 그런지, 결과는 세션에 실린다. */
-function QuizChoice({ atom, combo = 0, onNext }) {
+function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
   const { q } = atom
   const [picked, setPicked] = useState(null)
+  // 자료는 정답을 첫 보기로 적어 둔 것이 많다 — 그릴 때 섞는다(choices.js)
+  const choices = useMemo(
+    () => shuffledChoices(q.choices, `${day}|${atom.retry ? 'r' : ''}|${q.sentence}`),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, day]
+  )
   const correct = picked !== null && picked === q.answer
 
   const wrongRef =
@@ -992,7 +908,7 @@ function QuizChoice({ atom, combo = 0, onNext }) {
           : q.sentence}
       </p>
       <div className="quiz__bank">
-        {q.choices.map((c) => {
+        {choices.map((c) => {
           const stateCls = picked === null ? '' : c === q.answer ? ' is-right' : c === picked ? ' is-wrong' : ''
           return (
             <button

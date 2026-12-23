@@ -32,6 +32,9 @@ jobs:
 
       - run: npm ci
 
+      # 100일 수업이 전부 짜이는지, 보기가 섞이는지 먼저 확인한다
+      - run: npm test
+
       - run: npm run build
 
       # 기존 앱과 원본 단어 데이터를 산출물에 같이 넣는다.

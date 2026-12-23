@@ -4,6 +4,7 @@ import course from '../data/grammar-course.json'
 import { markRead, readOf, undoRead } from '../lib/reads.js'
 import { ReadMeter, ReadTracker } from './ReadMeter.jsx'
 import { ProduceLadder } from './Speak.jsx'
+import { shuffledChoices } from '../lib/choices.js'
 import { unitCourseStatus } from '../lib/plan.js'
 import { addMistakeCards, cardsFromGrammarWrong, cardsFromSpeakWrong } from '../lib/mistakes.js'
 
@@ -236,6 +237,8 @@ function UnitPPP({ unit, read, progress, onMarkRead, onUndoRead, onFinish, onSpe
  * 예측이 앞서야 설명이 박힌다. 맞든 틀리든 이유는 바로 보여 준다.
  */
 function Discover({ unit, onNext }) {
+  // 보기 순서의 열쇠 — 열 때마다 달라지고, 여는 동안에는 그대로다
+  const [salt] = useState(() => Math.random())
   const [at, setAt] = useState(0)
   const [picked, setPicked] = useState(null)
   const [right, setRight] = useState(0)
@@ -269,7 +272,7 @@ function Discover({ unit, onNext }) {
       <div className="section-title">{d.q}</div>
       <p style={{ margin: 0 }}>{d.prompt}</p>
       <div className="quiz__bank">
-        {d.options.map((o) => {
+        {shuffledChoices(d.options, `${salt}|${d.prompt}`).map((o) => {
           const cls = picked === null ? '' : o === answer ? ' is-right' : o === picked ? ' is-wrong' : ''
           return (
             <button
@@ -359,6 +362,9 @@ function Present({ unit, onNext }) {
 /** 2단계 — 탭으로 푸는 통제 연습. 틀리면 그 자리에서 이유를 준다. */
 function Practice({ unit, onDone, onNext }) {
   const [round, setRound] = useState(0) // 다시 풀 때마다 순서를 새로 섞는다
+  // 보기 순서의 열쇠 — 열 때마다, 다시 풀 때마다 달라진다
+  const [salt0] = useState(() => Math.random())
+  const salt = `${salt0}|${round}`
   const [at, setAt] = useState(0)
   const [picked, setPicked] = useState([])
   const [checked, setChecked] = useState(null)
@@ -464,7 +470,7 @@ function Practice({ unit, onDone, onNext }) {
             )}
           </p>
           <div className="quiz__bank">
-            {q.choices.map((c) => {
+            {shuffledChoices(q.choices, `${salt}|${at}|${q.sentence}`).map((c) => {
               const state = !checked
                 ? ''
                 : c === q.answer
