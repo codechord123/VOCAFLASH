@@ -41,7 +41,7 @@ function seededShuffle(items, seed) {
  *                   {cycleUnits, pastUnits, weakUnits} — 각각 {id, kind, src, pool}
  * @param scene      콜드 오픈 대사 {en, ko, speaker} — 오늘 챕터의 명장면
  */
-export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], review = [], cycleData = null, scene = null, exprs = [], prevExprs = [] }) {
+export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], review = [], cycleData = null, scene = null, exprs = [], prevExprs = [], respeak = [] }) {
   const today = dayPlan(day)
   const { unit, step, chapter, kind } = today
   const atoms = []
@@ -74,6 +74,10 @@ export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], r
     } else if (unit?.kind === 'syntax' && unitData) {
       compileSyntax(atoms, unitData, quizzes, step, day)
     }
+    // 배우는 첫날도 입은 한 번 연다 — 고르기만 하다 끝나면 아는 것과
+    // 말할 수 있는 것 사이가 벌어진다. 오늘 문장 하나를 듣고 따라 말한다.
+    const line = step === 1 && unitData ? speakLine(unitData, day) : null
+    if (line) atoms.push({ type: 'shadow', anchor: line, quick: true })
   } else if (kind === 'test') {
     compileTest(atoms, today, cycleData, day)
   } else if (kind === 'fluency') {
@@ -81,7 +85,7 @@ export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], r
   } else if (kind === 'produce') {
     compileProduce(atoms, cycleData, day)
   } else if (kind === 'milestone') {
-    compileMilestone(atoms, today, cycleData, day)
+    compileMilestone(atoms, today, cycleData, day, respeak)
   }
 
   // 듣고 조립하기 — 어제 만난 표현의 예문을 소리로만 듣고 다시 세운다.
@@ -150,6 +154,54 @@ function compileTest(atoms, today, cycleData, day) {
   })
   // 관문은 전용 풀 우선 — 배웠던 그 문제가 아니라 처음 보는 문장으로 잰다
   for (const { u, n } of picks) atoms.push(...unitQuizAtoms(u, day, n, 0, true))
+  // 시험도 입으로 닫는다 — 이번 사이클 문장 하나를 뜻만 보고 말한다
+  const line = cycleLines(cycleUnits, day)[0]
+  if (line) atoms.push({ type: 'recite', anchor: line, title: '시험 끝 — 한 문장 말하기' })
+}
+
+/**
+ * 유닛에서 소리 내어 말할 문장 하나 — 너무 짧거나(서너 낱말 미만) 한숨에
+ * 못 읽을 만큼 긴 것은 피한다.
+ */
+function speakLine(src, day) {
+  const pool = [...(src?.present?.examples ?? []), ...(src?.anchors ?? []), ...(src?.generatedExamples ?? [])]
+    .filter((x) => x?.en && x?.ko)
+  if (pool.length === 0) return null
+  const words = (x) => x.en.split(/\s+/).length
+  const good = pool.filter((x) => words(x) >= 4 && words(x) <= 14)
+  if (good.length > 0) return seededShuffle(good, day * 7 + 1)[0]
+  return [...pool].sort((a, b) => Math.abs(words(a) - 8) - Math.abs(words(b) - 8))[0]
+}
+
+/** 사이클 유닛들에서 말할 만한 문장들 — 날마다 다른 순서로. */
+function cycleLines(cycleUnits, day) {
+  const first = seededShuffle(cycleUnits, day * 3 + 2)
+    .map((u, i) => speakLine(u.src, day + i))
+    .filter(Boolean)
+  // 유닛당 하나로 모자랄 때를 위해, 나머지 예문도 뒤에 줄 세운다
+  const rest = cycleUnits
+    .flatMap((u) => [...(u.src?.present?.examples ?? []), ...(u.src?.anchors ?? [])])
+    .filter((x) => x?.en && x?.ko && x.en.split(/\s+/).length >= 4 && x.en.split(/\s+/).length <= 14)
+  return [...first, ...seededShuffle(rest, day * 5 + 4)]
+}
+
+/**
+ * 다시 말할 문장 — 이번 사이클에 말해 보고 '버벅였다'·'못 했다'로 남은 것.
+ * 같은 문장을 나중에 잘 해냈으면(가장 최근 기록이 초록) 빼 준다.
+ * 오늘 기록은 보지 않는다 — 수업 도중에 목록이 바뀌면 이어하기가 어긋난다.
+ */
+export function pickRespeak(speakLog, day, max = 3) {
+  const latest = new Map()
+  for (const x of speakLog ?? []) {
+    if (!x?.en || !(x.day < day) || x.day <= day - 10) continue
+    const prev = latest.get(x.en)
+    if (!prev || (x.at ?? 0) >= (prev.at ?? 0)) latest.set(x.en, x)
+  }
+  return [...latest.values()]
+    .filter((x) => x.grade !== 'green')
+    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0) || (a.en < b.en ? -1 : 1))
+    .slice(0, max)
+    .map((x) => ({ en: x.en, ko: x.ko ?? '' }))
 }
 
 /** 유창성 — 새것 없음. 앵커를 3단 은폐 섀도잉으로 몸에 붙인다. */
@@ -192,10 +244,24 @@ function compileProduce(atoms, cycleData, day) {
 }
 
 /** 마일스톤 — 새싹으로 남은 유닛을 다진다. 문항은 SRS 판정에 실린다. */
-function compileMilestone(atoms, today, cycleData, day) {
+function compileMilestone(atoms, today, cycleData, day, respeak = []) {
   const weak = cycleData?.weakUnits ?? []
-  atoms.push({ type: 'milestone-head', cycle: today.cycle, weakIds: weak.map((u) => u.id) })
+  atoms.push({ type: 'milestone-head', cycle: today.cycle, weakIds: weak.map((u) => u.id), respeak: respeak.length })
   for (const u of weak) atoms.push(...unitQuizAtoms(u, day, 2, 3))
+  // 입으로 다지기 — 이번 사이클에 막혔던 문장을 다시 꺼낸다. 막힌 것이
+  // 없거나 적으면 사이클의 문장으로 채워, 마무리 날에도 두 번은 말한다.
+  // (예전 마일스톤은 약한 유닛이 없으면 문항도 말하기도 없는 빈 날이었다.)
+  const again = respeak.map((x) => ({ type: 'recite', anchor: x, title: '다시 말하기 — 지난번에 막힌 문장' }))
+  const seen = new Set(respeak.map((x) => x.en))
+  // 마지막 사이클처럼 유닛이 적은 때는 지난 사이클의 문장까지 빌린다
+  const lines = [...cycleLines(cycleData?.cycleUnits ?? [], day), ...cycleLines(cycleData?.pastUnits ?? [], day)]
+  for (const line of lines) {
+    if (again.length >= 2) break
+    if (seen.has(line.en)) continue
+    seen.add(line.en)
+    again.push({ type: 'recite', anchor: line, title: '사이클 마무리 — 한 문장 말하기' })
+  }
+  atoms.push(...again)
   // 부(部)가 끝나는 날은 can-do 자가 점검 — 성장을 수행의 언어로 묻는다
   const cd = CAN_DO.find((c) => c.day === today.day)
   if (cd) atoms.push({ type: 'cando', cando: cd })
@@ -585,7 +651,7 @@ const ATOM_SECS = {
 export function remainingSecs(atoms, idx, { swipeCards = 0 } = {}) {
   let secs = 0
   for (const a of atoms.slice(idx)) {
-    secs += a.type === 'swipe' ? swipeCards * 7 : ATOM_SECS[a.type] ?? 30
+    secs += a.type === 'swipe' ? swipeCards * 7 : a.quick ? 40 : ATOM_SECS[a.type] ?? 30
   }
   return secs
 }

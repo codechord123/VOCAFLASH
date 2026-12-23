@@ -48,6 +48,7 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
       compileDay({
         day,
         plan: state.plan,
+        speakLog: state.speakLog ?? [],
         mistakeDue: savedWarmups
           ? savedWarmups.map((id) => state.cards.find((c) => c.id === id)).filter(Boolean)
           : dueCards.filter((c) => c.deck === 'mistake'),
@@ -332,9 +333,9 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'produce':
       return <Produce task={atom.task} onNext={onNext} />
     case 'recite':
-      return <Recite anchor={atom.anchor} onNext={onNext} />
+      return <Recite anchor={atom.anchor} title={atom.title} onNext={onNext} />
     case 'shadow':
-      return <Shadow anchor={atom.anchor} onNext={onNext} />
+      return <Shadow anchor={atom.anchor} quick={Boolean(atom.quick)} onNext={onNext} />
     case 'swipe':
       return <SwipeAtom dueCards={dueCards} settings={settings} commit={commit} state={state} onNext={onNext} />
     case 'read':
@@ -596,6 +597,11 @@ function MilestoneHead({ atom, onNext }) {
         {atom.weakIds.length > 0 && (
           <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
             오늘 다지는 유닛: {atom.weakIds.map((id) => unitLabel(id)).join(' · ')}
+          </p>
+        )}
+        {atom.respeak > 0 && (
+          <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
+            이번 사이클에 말하다 막힌 문장 {atom.respeak}개를 다시 꺼냅니다.
           </p>
         )}
       </div>
@@ -1143,11 +1149,11 @@ function Produce({ task, onNext }) {
 }
 
 /** 암송 — 번역을 보고 원문을 입으로 되살린 뒤 대조한다. */
-function Recite({ anchor, onNext }) {
+function Recite({ anchor, title = '앵커 암송', onNext }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="stack">
-      <div className="section-title">앵커 암송</div>
+      <div className="section-title">{title}</div>
       <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
         <div className="ko" style={{ color: 'var(--text)', fontSize: 17 }}>{anchor.ko}</div>
         {open && (
@@ -1179,12 +1185,14 @@ function Recite({ anchor, onNext }) {
  * 섀도잉 3단 은폐 — 같은 문장을 ①전문 보며 낭송 → ②첫 글자만 보고
  * → ③한국어만 보고 재현한다. 은폐가 깊어질수록 인출이 깊어진다.
  */
-function Shadow({ anchor, onNext }) {
+function Shadow({ anchor, quick = false, onNext }) {
   const [stage, setStage] = useState(0)
   const STAGES = ['① 듣고 따라 말하기', '② 첫 글자만 보고', '③ 한국어만 보고']
   return (
     <div className="stack">
-      <div className="section-title">섀도잉 — {STAGES[Math.min(stage, 2)]}</div>
+      <div className="section-title">
+        {quick ? `오늘의 한 문장 — ${stage === 0 ? '듣고 따라 말하기' : '안 보고 말하기'}` : `섀도잉 — ${STAGES[Math.min(stage, 2)]}`}
+      </div>
       <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
         {stage === 0 && (
           <>
@@ -1213,8 +1221,8 @@ function Shadow({ anchor, onNext }) {
         {stage < 2 && <div className="ko">{anchor.ko}</div>}
       </div>
       {stage < 2 && (
-        <button className="btn btn--primary btn--block" onClick={() => setStage(stage + 1)}>
-          {stage === 0 ? '따라 말했어요 — 다음 단계' : '소리 내어 읽었어요 — 다음 단계'}
+        <button className="btn btn--primary btn--block" onClick={() => setStage(quick ? 2 : stage + 1)}>
+          {stage === 0 ? (quick ? '따라 말했어요 — 이번엔 안 보고' : '따라 말했어요 — 다음 단계') : '소리 내어 읽었어요 — 다음 단계'}
         </button>
       )}
       {stage === 2 && (

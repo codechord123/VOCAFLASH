@@ -3,8 +3,8 @@ import course from '../src/data/grammar-course.json'
 import { shuffledChoices } from '../src/lib/choices.js'
 import { compileDay } from '../src/lib/compileDay.js'
 import { buildDictation, dictable, dictationTokens } from '../src/lib/dictation.js'
-import { fillBlank } from '../src/lib/session.js'
-import { walk100 } from './helpers.js'
+import { fillBlank, pickRespeak } from '../src/lib/session.js'
+import { SPEAK, walk100 } from './helpers.js'
 
 const days = walk100()
 
@@ -136,5 +136,43 @@ describe('듣고 조립하기', () => {
     const q = buildDictation({ en: 'She was in the car.' }, ['We walked home together.'], 1)
     const fakes = q.bank.slice(q.answer.length)
     expect(fakes.some((w) => ['he', 'is', 'on', 'at', 'a'].includes(w))).toBe(true)
+  })
+})
+
+describe('매일 한 번은 입 열기', () => {
+  it('100일 모두 말하기가 한 번 이상 있다', () => {
+    const silent = days.filter((d) => !d.atoms.some((a) => SPEAK.has(a.type))).map((d) => d.day)
+    expect(silent).toEqual([])
+  })
+
+  it('마무리 날은 두 번 이상 말한다', () => {
+    for (const d of days.filter((x) => x.today.kind === 'milestone')) {
+      expect(d.atoms.filter((a) => SPEAK.has(a.type)).length, `${d.day}일차`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('말할 문장에는 영어와 뜻이 다 있다', () => {
+    for (const d of days) {
+      for (const a of d.atoms) {
+        if (a.type !== 'recite' && a.type !== 'shadow') continue
+        expect(a.anchor.en, `${d.day}일차`).toBeTruthy()
+        expect(a.anchor.ko, `${d.day}일차 ${a.anchor.en}`).toBeTruthy()
+      }
+    }
+  })
+
+  it('마무리 날은 막혔던 문장을 다시 꺼낸다 — 나중에 해낸 것은 빼고', () => {
+    const log = [
+      { en: 'A one.', ko: '하나', grade: 'red', day: 4, at: 1 },
+      { en: 'B two.', ko: '둘', grade: 'yellow', day: 5, at: 2 },
+      { en: 'A one.', ko: '하나', grade: 'green', day: 9, at: 3 }, // 나중에 해냄
+      { en: 'C old.', ko: '옛것', grade: 'red', day: 0, at: 0 }, // 지난 사이클
+      { en: 'D today.', ko: '오늘', grade: 'red', day: 10, at: 4 }, // 오늘 기록은 안 본다
+    ]
+    expect(pickRespeak(log, 10)).toEqual([{ en: 'B two.', ko: '둘' }])
+    const { atoms } = compileDay({ day: 10, plan: { day: 10 }, speakLog: log })
+    const said = atoms.filter((a) => a.type === 'recite')
+    expect(said[0].anchor.en).toBe('B two.')
+    expect(said.length).toBeGreaterThanOrEqual(2)
   })
 })

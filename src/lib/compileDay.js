@@ -12,7 +12,7 @@ import midexpData from '../data/midexp.json'
 import sceneLines from '../data/scene-lines.json'
 import { exprsForDay } from './midexpPlan.js'
 import { PLAN_DAYS } from './plan.js'
-import { compileSession } from './session.js'
+import { compileSession, pickRespeak } from './session.js'
 import { buildReview } from './unitSrs.js'
 
 function toCycleUnit(ref) {
@@ -69,8 +69,9 @@ function buildCycleData(today, day, unitSrs, review) {
  * @param day        일차
  * @param plan       저장본의 plan (unitSrs를 읽는다)
  * @param mistakeDue 오답 되잡기에 쓸 카드 — 수업을 연 순간에 고정된 목록
+ * @param speakLog   말하기 기록 — 마일스톤 날 '다시 말하기'의 재료
  */
-export function compileDay({ day, plan, mistakeDue = [] }) {
+export function compileDay({ day, plan, mistakeDue = [], speakLog = [] }) {
   const today = compileSession(day, { unitData: null, mistakeDue: [] }).today
   const u = today.unit
   const source = u
@@ -117,6 +118,7 @@ export function compileDay({ day, plan, mistakeDue = [] }) {
     cycleData: buildCycleData(today, day, plan?.unitSrs, review),
     exprs: exprsForDay(midexpData.expressions, day),
     prevExprs: exprsForDay(midexpData.expressions, day - 1),
+    respeak: today.kind === 'milestone' ? pickRespeak(speakLog, day) : [],
     scene,
   })
 }

@@ -128,6 +128,39 @@ module.exports = {
     ok(seen, '듣고 조립하기 화면에 도달')
   },
 
+  async '매일 한 번은 입 열기'({ openAt, ok, title, shot }) {
+    // 1일차 — 문항이 끝난 뒤 오늘의 한 문장을 듣고 따라 말한다
+    let echo = false
+    for (let idx = 14; idx < 24 && !echo; idx += 1) {
+      const { ctx, page } = await openAt(1, idx)
+      if ((await title(page)).startsWith('오늘의 한 문장')) {
+        echo = true
+        ok((await page.evaluate(() => window.__spoken.length)) === 1, '들어서자마자 문장을 읽어 줌')
+        await shot(page, 'echo')
+        await page.locator('button', { hasText: '따라 말했어요' }).click()
+        await page.waitForTimeout(200)
+        ok((await title(page)).includes('안 보고 말하기'), '다음은 안 보고 말하기')
+        ok((await page.locator('.panel .read').count()) === 0, '영어 문장이 가려짐')
+        await page.locator('button', { hasText: '원문 대조' }).click()
+        await page.waitForTimeout(200)
+        ok((await page.locator('.panel .read').count()) === 1, '말한 뒤 원문이 보임')
+      }
+      await ctx.close()
+    }
+    ok(echo, '1일차에 따라 말하기 화면에 도달')
+
+    // 10일차 — 이번 사이클에 막혔던 문장이 먼저 돌아온다
+    const speakLog = [{ kind: 'produce', en: 'I have lived here for a year.', ko: '여기 산 지 일 년 됐어요.', grade: 'red', day: 4, at: 5 }]
+    const head = await openAt(10, 1, { state: { speakLog } })
+    ok((await head.page.locator('main').innerText()).includes('막힌 문장 1개'), '마무리 안내에 막힌 문장 수')
+    await head.ctx.close()
+    const re = await openAt(10, 2, { state: { speakLog } })
+    ok((await title(re.page)).startsWith('다시 말하기'), `마무리 날 첫 말하기: ${await title(re.page)}`)
+    ok((await re.page.locator('main').innerText()).includes('여기 산 지 일 년 됐어요'), '뜻만 보이고 영어는 가려짐')
+    await shot(re.page, 'respeak')
+    await re.ctx.close()
+  },
+
   async '자료실'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
     await page.locator('.topbar .tab', { hasText: '자료실' }).click()
