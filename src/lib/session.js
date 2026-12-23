@@ -62,7 +62,7 @@ export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], r
     atoms.push({ type: 'review-head', review })
     for (const r of review) {
       for (const q of r.items) {
-        const atom = r.kind === 'grammar' ? practiceAtom(r.src, q) : syntaxAtom(r.src, q)
+        const atom = r.kind === 'grammar' ? practiceAtom(r.src, q, true) : syntaxAtom(r.src, q)
         atoms.push({ ...atom, reviewUnit: r.unitId })
       }
     }
@@ -130,7 +130,7 @@ function unitQuizAtoms(u, day, n, extraSeed = 0, preferGate = false) {
     items = [...items, ...pickItems(u.pool, day + extraSeed, key, n - items.length)]
   }
   return items.map((q) => ({
-    ...(u.kind === 'grammar' ? practiceAtom(u.src, q) : syntaxAtom({ unitId: u.id }, q)),
+    ...(u.kind === 'grammar' ? practiceAtom(u.src, q, true) : syntaxAtom({ unitId: u.id }, q)),
     reviewUnit: u.id, // 시험·약점 문항도 유닛 SRS 판정에 실린다
   }))
 }
@@ -153,7 +153,11 @@ function compileTest(atoms, today, cycleData, day) {
     unitIds: picks.map((p) => p.u.id),
   })
   // 관문은 전용 풀 우선 — 배웠던 그 문제가 아니라 처음 보는 문장으로 잰다
-  for (const { u, n } of picks) atoms.push(...unitQuizAtoms(u, day, n, 0, true))
+  // blind — 시험에서는 어느 유닛의 문항인지 꼬리표를 달지 않는다. 안내문은
+  // '미리 알려 주지 않는다'고 해 놓고 문항마다 유닛 이름이 붙어 있었다.
+  for (const { u, n } of picks) {
+    atoms.push(...unitQuizAtoms(u, day, n, 0, true).map((x) => ({ ...x, blind: true })))
+  }
   // 시험도 입으로 닫는다 — 이번 사이클 문장 하나를 뜻만 보고 말한다
   const line = cycleLines(cycleUnits, day)[0]
   if (line) atoms.push({ type: 'recite', anchor: line, title: '시험 끝 — 한 문장 말하기' })
@@ -497,8 +501,24 @@ function compileSyntax(atoms, u, quizzes, step, day) {
   }
 }
 
-function practiceAtom(u, q) {
-  return { type: q.kind === 'order' ? 'quiz-order' : 'quiz-choice', source: 'grammar', unit: u, q }
+function practiceAtom(u, q, hard = false) {
+  const atom = { type: q.kind === 'order' ? 'quiz-order' : 'quiz-choice', source: 'grammar', unit: u, q }
+  const fill = hard ? fillBank(q) : null
+  return fill ? { ...atom, fill } : atom
+}
+
+/**
+ * 빈칸 직접 채우기 — 복습·시험에서는 보기 둘 중 하나를 고르는 대신,
+ * 낱말 조각으로 빈칸을 직접 채운다. 조각은 두 보기의 낱말(am, working,
+ * work)에 가짜 조각(works, is)을 더한 것. 둘 중 하나는 찍어도 반은
+ * 맞지만, 조각으로 채우려면 형태를 스스로 만들어야 한다.
+ * 가짜 조각(tiles)이 적힌 문항에만 적용된다.
+ */
+export function fillBank(q) {
+  if (q.kind !== 'choice' || !q.sentence?.includes('___') || !q.tiles?.length) return null
+  const words = q.choices.flatMap((c) => c.split(/\s+/))
+  const bank = [...new Set([...words, ...q.tiles])]
+  return bank.length >= 4 ? { bank, answer: q.answer.split(/\s+/) } : null
 }
 
 /**

@@ -3,7 +3,7 @@ import course from '../src/data/grammar-course.json'
 import { shuffledChoices } from '../src/lib/choices.js'
 import { compileDay } from '../src/lib/compileDay.js'
 import { buildDictation, dictable, dictationTokens } from '../src/lib/dictation.js'
-import { fillBlank, pickRespeak } from '../src/lib/session.js'
+import { fillBank, fillBlank, pickRespeak } from '../src/lib/session.js'
 import { SPEAK, walk100 } from './helpers.js'
 
 const days = walk100()
@@ -174,5 +174,35 @@ describe('매일 한 번은 입 열기', () => {
     const said = atoms.filter((a) => a.type === 'recite')
     expect(said[0].anchor.en).toBe('B two.')
     expect(said.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('빈칸 직접 채우기', () => {
+  const fills = days.flatMap((d) => d.atoms.filter((a) => a.fill).map((a) => ({ day: d.day, ...a })))
+
+  it('첫날 배우는 문항은 그대로 둘 중 하나 고르기다', () => {
+    expect(days[0].atoms.some((a) => a.fill)).toBe(false)
+  })
+
+  it('복습·시험에 나온 문항은 조각으로 채운다 — 조각으로 정답을 만들 수 있다', () => {
+    expect(fills.length).toBeGreaterThan(0)
+    for (const a of fills) {
+      expect(a.reviewUnit, `${a.day}일차`).toBeTruthy()
+      for (const w of a.fill.answer) expect(a.fill.bank).toContain(w)
+      expect(a.fill.bank.length).toBeGreaterThanOrEqual(4)
+      expect(new Set(a.fill.bank).size).toBe(a.fill.bank.length)
+    }
+  })
+
+  it('가짜 조각으로는 또 다른 정답이 만들어지지 않는다', () => {
+    for (const u of course.units) {
+      for (const q of u.practice) {
+        const fill = fillBank(q)
+        if (!fill) continue
+        // 가짜 조각은 두 보기의 낱말과 겹치지 않아야 한다
+        const words = q.choices.flatMap((c) => c.split(' '))
+        for (const t of q.tiles) expect(words, `${u.id} ${q.sentence}`).not.toContain(t)
+      }
+    }
   })
 })

@@ -11,7 +11,11 @@
      "use"
     ],
     "answer": "am using",
-    "why": "내 차가 수리에서 나올 때까지만 — 임시는 진행형이다. use라고 하면 원래 형 차를 타고 다니는 사람이 된다."
+    "why": "내 차가 수리에서 나올 때까지만 — 임시는 진행형이다. use라고 하면 원래 형 차를 타고 다니는 사람이 된다.",
+    "tiles": [
+     "uses",
+     "was"
+    ]
    },
    {
     "id": "gt-g01-2",
@@ -23,7 +27,11 @@
      "am needing"
     ],
     "answer": "need",
-    "why": "need는 마음·상태의 동사라 -ing를 안 쓴다. know·want·believe와 같은 무리다."
+    "why": "need는 마음·상태의 동사라 -ing를 안 쓴다. know·want·believe와 같은 무리다.",
+    "tiles": [
+     "needs",
+     "is"
+    ]
    },
    {
     "id": "gt-g01-3",

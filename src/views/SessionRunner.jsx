@@ -321,6 +321,7 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'example':
       return <Example example={atom.example} onNext={onNext} />
     case 'quiz-choice':
+      if (atom.fill) return <QuizFill atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
       return <QuizChoice atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
     case 'quiz-spot':
       return <SpotQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
@@ -997,7 +998,7 @@ function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
       {atom.spot && !atom.retry && (
         <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>틀린 곳 찾기 — 보기 없이 판단</span>
       )}
-      {atom.reviewUnit && (
+      {atom.reviewUnit && !atom.blind && (
         <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
           복습 — {unitLabel(atom.reviewUnit)}
         </span>
@@ -1048,6 +1049,92 @@ function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
   )
 }
 
+/**
+ * 빈칸 직접 채우기 — 보기를 고르는 대신 낱말 조각으로 빈칸을 만든다.
+ * 무엇을 묻는 문항인지 알려 주는 꼬리표는 답한 뒤에만 보인다.
+ */
+function QuizFill({ atom, day = 0, combo = 0, onNext }) {
+  const { q, fill } = atom
+  const [picked, setPicked] = useState([]) // 조각 은행의 자리 번호들
+  const [checked, setChecked] = useState(null)
+  const bank = useMemo(
+    () => shuffledChoices(fill.bank, `${day}|${atom.retry ? 'r' : ''}|fill|${q.sentence}`),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, day]
+  )
+  const said = picked.map((i) => bank[i]).join(' ')
+  const [pre, post] = q.sentence.split('___')
+  const wrongRef = {
+    source: 'grammar',
+    unitId: atom.unit.id,
+    qIndex: atom.unit.practice.indexOf(q),
+    gateId: q.id ?? null,
+  }
+
+  return (
+    <div className="stack">
+      {atom.retry && (
+        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
+      )}
+      {atom.reviewUnit && !atom.blind && (
+        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
+          복습 — {unitLabel(atom.reviewUnit)}
+        </span>
+      )}
+      <div className="section-title">{checked ? q.q : '빈칸을 직접 채우세요'}</div>
+      <p className="read" style={{ margin: 0, fontSize: 17 }}>
+        {pre}
+        <span className="quiz__blank">{said || '______'}</span>
+        {post}
+      </p>
+      <div className="quiz__slot">
+        {picked.length === 0 ? (
+          <span className="hint">조각을 눌러 빈칸을 만드세요 · 남는 조각이 있어요</span>
+        ) : (
+          picked.map((i) => (
+            <button key={i} className="quiz__piece is-picked" disabled={Boolean(checked)}
+              onClick={() => setPicked(picked.filter((x) => x !== i))}>{bank[i]}</button>
+          ))
+        )}
+      </div>
+      <div className="quiz__bank">
+        {bank.map((w, i) =>
+          picked.includes(i) ? null : (
+            <button key={i} className="quiz__piece" disabled={Boolean(checked)}
+              onClick={() => setPicked([...picked, i])}>{w}</button>
+          )
+        )}
+      </div>
+      {!checked ? (
+        <button className="btn btn--primary btn--block" disabled={picked.length === 0}
+          onClick={() => setChecked({ correct: said === fill.answer.join(' ') })}>
+          확인
+        </button>
+      ) : (
+        <div className="stack stack--tight">
+          <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
+            {checked.correct ? '맞았습니다' : `정답 — ${q.answer}`}
+            <ComboTag combo={combo} correct={checked.correct} />
+          </div>
+          {q.why && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.why}</p>}
+          <button
+            className="btn btn--primary btn--block"
+            onClick={() =>
+              onNext({
+                correct: checked.correct,
+                wrongRef: checked.correct ? null : wrongRef,
+                reviewUnit: atom.reviewUnit ?? null,
+              })
+            }
+          >
+            다음
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function QuizOrder({ atom, combo = 0, onNext }) {
   const { q } = atom
   const [picked, setPicked] = useState([])
@@ -1083,7 +1170,7 @@ function QuizOrder({ atom, combo = 0, onNext }) {
       {atom.retry && (
         <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
       )}
-      {atom.reviewUnit && (
+      {atom.reviewUnit && !atom.blind && (
         <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
           복습 — {unitLabel(atom.reviewUnit)}
         </span>

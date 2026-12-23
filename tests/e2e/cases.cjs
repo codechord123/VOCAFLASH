@@ -161,6 +161,35 @@ module.exports = {
     await re.ctx.close()
   },
 
+  async '빈칸 직접 채우기 (시험)'({ openAt, ok, title, shot }) {
+    // 7일차 관문 시험 — 문법 1의 빈칸 문항은 조각으로 채운다
+    let seen = false
+    for (let idx = 2; idx < 10 && !seen; idx += 1) {
+      const { ctx, page } = await openAt(7, idx)
+      if ((await title(page)) !== '빈칸을 직접 채우세요') { await ctx.close(); continue }
+      seen = true
+      const tiles = await page.locator('.quiz__bank .quiz__piece').allTextContents()
+      ok(tiles.length >= 4, `조각 ${tiles.length}개: ${tiles.join(', ')}`)
+      ok((await page.locator('.chip', { hasText: '복습' }).count()) === 0, '시험 문항에는 유닛 꼬리표가 없음')
+      ok((await page.locator('button', { hasText: '확인' }).isDisabled()), '조각을 올리기 전에는 확인할 수 없음')
+      await shot(page, 'fill')
+      // 형태가 틀린 조합을 올리면 오답이고, 원래 문항이 오답으로 남는다
+      const sentence = await page.locator('p.read').innerText()
+      const fake = tiles.find((t) => ['needs', 'is', 'uses', 'was'].includes(t))
+      await page.locator('.quiz__bank .quiz__piece', { hasText: new RegExp(`^${fake}$`) }).click()
+      await page.locator('button', { hasText: '확인' }).click()
+      await page.waitForTimeout(200)
+      ok((await page.locator('.quiz__verdict.is-wrong').count()) === 1, `틀린 조합은 오답: ${sentence.replace(/\n/g, ' ')}`)
+      ok((await title(page)) !== '빈칸을 직접 채우세요', `답한 뒤에 꼬리표가 보임: ${await title(page)}`)
+      await page.locator('button', { hasText: '다음' }).click()
+      await page.waitForTimeout(300)
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('script-study.v1')).plan.session)
+      ok(saved.wrong.length === 1 && saved.wrong[0].unitId === 'g-01' && /^gt-g01-/.test(saved.wrong[0].gateId), '오답이 원래 문항을 가리킴')
+      await ctx.close()
+    }
+    ok(seen, '빈칸 직접 채우기 화면에 도달')
+  },
+
   async '자료실'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
     await page.locator('.topbar .tab', { hasText: '자료실' }).click()

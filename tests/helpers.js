@@ -1,7 +1,7 @@
 // 100일을 앱과 같은 길로 돌려 본다 — 수업을 전부 맞히며 통과한 학습자.
 import { compileDay } from '../src/lib/compileDay.js'
 import { PLAN_DAYS } from '../src/lib/plan.js'
-import { applyUnitReview, ensureUnitSrs } from '../src/lib/unitSrs.js'
+import { applyUnitReview, ensureUnitSrs, graduateUnit } from '../src/lib/unitSrs.js'
 
 export const SPEAK = new Set(['produce', 'recite', 'shadow'])
 export const LISTEN = new Set(['quiz-listen', 'quiz-dictation'])
@@ -22,6 +22,9 @@ export function walk100() {
       review[a.reviewUnit].total += 1
     }
     plan = { ...plan, unitSrs: applyUnitReview(plan.unitSrs, review, day) }
+    // 유닛을 마친 날에는 앱처럼 복습 궤도에 올린다
+    const row = PLAN_DAYS[day - 1]
+    if (row.graduates && row.unit) plan = { ...plan, unitSrs: graduateUnit(plan.unitSrs, row.unit.id, day) }
   }
   return days
 }
