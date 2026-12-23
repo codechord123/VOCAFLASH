@@ -15,6 +15,7 @@
 import { PLAN_DAYS, dayPlan } from './plan.js'
 import { ensureUnitSrs, pickItems } from './unitSrs.js'
 import { CAN_DO } from './cando.js'
+import { dictationAtoms } from './dictation.js'
 
 /** 결정적 셔플. 같은 날 안에서는 순서가 유지되어야 이어하기가 성립한다. */
 function seededShuffle(items, seed) {
@@ -40,7 +41,7 @@ function seededShuffle(items, seed) {
  *                   {cycleUnits, pastUnits, weakUnits} — 각각 {id, kind, src, pool}
  * @param scene      콜드 오픈 대사 {en, ko, speaker} — 오늘 챕터의 명장면
  */
-export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], review = [], cycleData = null, scene = null, exprs = [] }) {
+export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], review = [], cycleData = null, scene = null, exprs = [], prevExprs = [] }) {
   const today = dayPlan(day)
   const { unit, step, chapter, kind } = today
   const atoms = []
@@ -82,6 +83,13 @@ export function compileSession(day, { unitData, quizzes = [], mistakeDue = [], r
   } else if (kind === 'milestone') {
     compileMilestone(atoms, today, cycleData, day)
   }
+
+  // 듣고 조립하기 — 어제 만난 표현의 예문을 소리로만 듣고 다시 세운다.
+  // 매일 한 번은 귀로만 푸는 문항이 있다(배우는 날 1, 그 밖의 날 2).
+  // 첫날은 어제가 없으니 방금 배운 예문으로 한다.
+  const heard = prevExprs.map((e) => ({ en: e.example, ko: e.translation, phrase: e.phrase, meaning: e.meaning }))
+  const dictPool = heard.length > 0 ? heard : unitData?.present?.examples ?? []
+  atoms.push(...dictationAtoms(dictPool, day, kind === 'learn' ? 1 : 2, heard.length > 0 ? 'expr' : 'unit'))
 
   // 새 표현 — 영화·드라마 회화 표현 하루 5개. 소개된 것은 카드가 되어
   // 다음부터 아래 단어 복습이 데려온다.
@@ -568,7 +576,7 @@ const ATOM_SECS = {
   'scene-open': 20, expr: 20, warmup: 25, 'quiz-spot': 35,
   'review-head': 10, 'test-head': 10, 'fluency-head': 10, 'produce-head': 10, 'milestone-head': 10,
   anchor: 30, rule: 30, points: 40, example: 25, recall: 40,
-  'quiz-choice': 25, 'quiz-listen': 25, 'quiz-order': 35,
+  'quiz-choice': 25, 'quiz-listen': 25, 'quiz-order': 35, 'quiz-dictation': 40,
   produce: 90, recite: 45, shadow: 70, cando: 40, recap: 20,
   read: 360,
 }

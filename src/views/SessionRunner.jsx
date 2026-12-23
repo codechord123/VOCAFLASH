@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Swipe from './Swipe.jsx'
 import { ProduceLadder, TrafficLight } from './Speak.jsx'
 import ListenButton from './Listen.jsx'
+import { canSpeak } from '../lib/tts.js'
 import Icon, { Dot } from './Icon.jsx'
 import grammarCourse from '../data/grammar-course.json'
 import unitQuizData from '../data/curriculum/unit-quiz.json'
@@ -94,7 +95,8 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
     // 문항을 틀리면 그 문항이 뒤에 다시 줄을 선다. 재도전에서 또 틀려도
     // 다시 줄을 선다 — 맞혀야 하루가 닫힌다.
     const isQuiz =
-      atom.type === 'quiz-choice' || atom.type === 'quiz-order' || atom.type === 'quiz-listen' || atom.type === 'quiz-spot'
+      atom.type === 'quiz-choice' || atom.type === 'quiz-order' || atom.type === 'quiz-listen' || atom.type === 'quiz-spot' ||
+      atom.type === 'quiz-dictation'
     if (opts.correct === false && isQuiz) {
       const baseIdx = atom.retry ? atom.baseIdx : idx < swipeIdx ? idx : null
       if (baseIdx != null) opts = { ...opts, retryIdx: baseIdx }
@@ -323,6 +325,8 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
       return <SpotQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
     case 'quiz-listen':
       return <ListenQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
+    case 'quiz-dictation':
+      return <Dictation atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
     case 'quiz-order':
       return <QuizOrder atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
     case 'produce':
@@ -836,6 +840,101 @@ function ListenQuiz({ atom, combo = 0, onNext }) {
           </div>
           {q.ko && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.ko}</p>}
           <button className="btn btn--primary btn--block" onClick={() => onNext({ correct })}>
+            다음
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * 듣고 조립하기 — 소리만 듣고 낱말 조각을 순서대로 눌러 문장을 세운다.
+ * 가짜 조각이 섞여 있어 대충 들으면 틀린다. 문장과 뜻은 답한 뒤에 보인다.
+ * 소리를 낼 수 없는 기기에서는 뜻을 보고 조립한다.
+ */
+function Dictation({ atom, day = 0, combo = 0, onNext }) {
+  const { q } = atom
+  const [picked, setPicked] = useState([]) // 조각 은행의 자리 번호들
+  const [checked, setChecked] = useState(null)
+  const bank = useMemo(
+    () => shuffledChoices(q.bank, `${day}|${atom.retry ? 'r' : ''}|${q.text}`),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, day]
+  )
+  const sound = canSpeak()
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+  const check = () =>
+    setChecked({
+      correct: picked.length === q.answer.length && picked.every((i, k) => same(bank[i], q.answer[k])),
+    })
+
+  return (
+    <div className="stack">
+      {atom.retry && (
+        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
+      )}
+      <div className="section-title">듣고 조립하기</div>
+      <div className="panel stack stack--tight" style={{ alignItems: 'center', textAlign: 'center' }}>
+        {sound ? (
+          <>
+            <p className="hint" style={{ margin: 0 }}>
+              {atom.from === 'expr' && (
+                <>
+                  어제 만난 표현이 들어 있어요
+                  <br />
+                </>
+              )}
+              들은 대로 낱말을 누르세요
+            </p>
+            <ListenButton text={q.text} autoPlay label="다시 듣기" />
+          </>
+        ) : (
+          <>
+            <p className="hint" style={{ margin: 0 }}>이 기기는 소리를 낼 수 없어요 — 뜻을 보고 조립하세요</p>
+            <div className="ko" style={{ color: 'var(--text)' }}>{q.ko}</div>
+          </>
+        )}
+      </div>
+      <div className="quiz__slot">
+        {picked.length === 0 ? (
+          <span className="hint">낱말 {q.answer.length}개 · 남는 조각이 있어요</span>
+        ) : (
+          picked.map((i) => (
+            <button key={i} className="quiz__piece is-picked" disabled={Boolean(checked)}
+              onClick={() => setPicked(picked.filter((x) => x !== i))}>{bank[i]}</button>
+          ))
+        )}
+      </div>
+      <div className="quiz__bank">
+        {bank.map((w, i) =>
+          picked.includes(i) ? null : (
+            <button key={i} className="quiz__piece" disabled={Boolean(checked)}
+              onClick={() => setPicked([...picked, i])}>{w}</button>
+          )
+        )}
+      </div>
+      {!checked ? (
+        <button className="btn btn--primary btn--block" disabled={picked.length !== q.answer.length} onClick={check}>
+          확인
+        </button>
+      ) : (
+        <div className="stack stack--tight">
+          <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
+            {checked.correct ? '정확히 들었습니다' : '이 문장이었습니다'}
+            <ComboTag combo={combo} correct={checked.correct} />
+          </div>
+          <div className="panel stack stack--tight">
+            <div className="read" style={{ fontSize: 17 }}>{q.text}</div>
+            {q.ko && <div className="ko">{q.ko}</div>}
+            {q.phrase && (
+              <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
+                표현 — <b style={{ color: 'var(--text)' }}>{q.phrase}</b> · {q.meaning}
+              </p>
+            )}
+            {!checked.correct && sound && <ListenButton text={q.text} label="정답 다시 듣기" />}
+          </div>
+          <button className="btn btn--primary btn--block" onClick={() => onNext({ correct: checked.correct })}>
             다음
           </button>
         </div>

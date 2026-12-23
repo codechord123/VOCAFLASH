@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import course from '../src/data/grammar-course.json'
 import { shuffledChoices } from '../src/lib/choices.js'
 import { compileDay } from '../src/lib/compileDay.js'
+import { buildDictation, dictable, dictationTokens } from '../src/lib/dictation.js'
 import { fillBlank } from '../src/lib/session.js'
 import { walk100 } from './helpers.js'
 
@@ -96,5 +97,44 @@ describe('틀린 곳 찾기', () => {
     expect(right).toBeGreaterThan(15)
     expect(right).toBeLessThan(45)
     for (const a of spots) expect(a.unit.practice.indexOf(a.orig)).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('듣고 조립하기', () => {
+  const dict = days.map((d) => d.atoms.filter((a) => a.type === 'quiz-dictation'))
+
+  it('매일 한 번은 귀로만 푸는 문항이 있다', () => {
+    dict.forEach((list, i) => expect(list.length, `${i + 1}일차`).toBeGreaterThanOrEqual(1))
+  })
+
+  it('조각으로 문장을 세울 수 있고, 가짜 조각은 정답과 겹치지 않는다', () => {
+    for (const { q } of dict.flat()) {
+      expect(q.answer).toEqual(dictationTokens(q.text))
+      expect(q.bank.slice(0, q.answer.length)).toEqual(q.answer)
+      const fakes = q.bank.slice(q.answer.length).map((w) => w.toLowerCase())
+      expect(fakes.length, q.text).toBe(3)
+      for (const f of fakes) expect(q.answer.map((w) => w.toLowerCase()), q.text).not.toContain(f)
+      expect(new Set(fakes).size).toBe(fakes.length)
+    }
+  })
+
+  it('문장부호를 떼고 첫 글자를 내린다 — I는 그대로', () => {
+    expect(dictationTokens("Relax, I'm just kidding! You should go.")).toEqual(
+      ['relax', "I'm", 'just', 'kidding', 'you', 'should', 'go']
+    )
+    expect(dictationTokens('I work here.')).toEqual(['I', 'work', 'here'])
+  })
+
+  it('이름·숫자·너무 긴 문장은 쓰지 않는다', () => {
+    expect(dictable('I am going to Vienna.')).toBe(false)
+    expect(dictable('It costs 20 dollars a day.')).toBe(false)
+    expect(dictable('Too short.')).toBe(false)
+    expect(dictable('Nobody saw that plot twist coming.')).toBe(true)
+  })
+
+  it('헷갈리는 짝이 가짜 조각으로 들어간다', () => {
+    const q = buildDictation({ en: 'She was in the car.' }, ['We walked home together.'], 1)
+    const fakes = q.bank.slice(q.answer.length)
+    expect(fakes.some((w) => ['he', 'is', 'on', 'at', 'a'].includes(w))).toBe(true)
   })
 })

@@ -84,6 +84,50 @@ module.exports = {
     ok(flipped, '뒤집힌 표현 화면에 도달')
   },
 
+  async '듣고 조립하기'({ openAt, ok, title, shot }) {
+    // 2일차 — 어제(1일차) 표현의 예문이 소리로만 나온다
+    let seen = false
+    for (let idx = 12; idx < 26 && !seen; idx += 1) {
+      const { ctx, page } = await openAt(2, idx)
+      if ((await title(page)) !== '듣고 조립하기') { await ctx.close(); continue }
+      seen = true
+      const spoken = await page.evaluate(() => window.__spoken)
+      ok(spoken.length === 1 && spoken[0].split(' ').length >= 4, `들어서자마자 읽음: ${spoken[0]}`)
+      const before = await page.locator('main').innerText()
+      ok(!before.includes(spoken[0]), '답하기 전에는 문장이 화면에 없음')
+      const want = spoken[0].replace(/[^A-Za-z' -]/g, '').split(/\s+/).filter(Boolean)
+      const tiles = await page.locator('.quiz__bank .quiz__piece').allTextContents()
+      ok(tiles.length === want.length + 3, `조각 ${tiles.length}개 = 낱말 ${want.length} + 가짜 3`)
+      await shot(page, 'dictation')
+      for (const w of want) {
+        await page.locator('.quiz__bank .quiz__piece').filter({ hasText: new RegExp(`^${w}$`, 'i') }).first().click()
+      }
+      await page.locator('button', { hasText: '확인' }).click()
+      await page.waitForTimeout(200)
+      ok((await page.locator('.quiz__verdict.is-right').count()) === 1, '들은 대로 누르면 정답')
+      ok((await page.locator('main').innerText()).includes(spoken[0]), '답한 뒤 문장과 뜻이 보임')
+      await shot(page, 'dictation-done')
+      await ctx.close()
+
+      // 가짜 조각을 끼우면 틀리고, 수업 뒤쪽에 다시 나온다
+      const again = await openAt(2, idx)
+      const fake = tiles.find((t) => !want.some((w) => w.toLowerCase() === t.toLowerCase()))
+      await again.page.locator('.quiz__bank .quiz__piece').filter({ hasText: new RegExp(`^${fake}$`) }).first().click()
+      for (const w of want.slice(1)) {
+        await again.page.locator('.quiz__bank .quiz__piece').filter({ hasText: new RegExp(`^${w}$`, 'i') }).first().click()
+      }
+      await again.page.locator('button', { hasText: '확인' }).click()
+      await again.page.waitForTimeout(200)
+      ok((await again.page.locator('.quiz__verdict.is-wrong').count()) === 1, `가짜 조각(${fake})을 끼우면 오답`)
+      await again.page.locator('button', { hasText: '다음' }).click()
+      await again.page.waitForTimeout(300)
+      const saved = await again.page.evaluate(() => JSON.parse(localStorage.getItem('script-study.v1')).plan.session)
+      ok(saved.retries.length === 1, '틀린 문항이 다시 풀기 줄에 들어감')
+      await again.ctx.close()
+    }
+    ok(seen, '듣고 조립하기 화면에 도달')
+  },
+
   async '자료실'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
     await page.locator('.topbar .tab', { hasText: '자료실' }).click()

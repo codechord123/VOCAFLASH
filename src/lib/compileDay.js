@@ -116,6 +116,7 @@ export function compileDay({ day, plan, mistakeDue = [] }) {
     review,
     cycleData: buildCycleData(today, day, plan?.unitSrs, review),
     exprs: exprsForDay(midexpData.expressions, day),
+    prevExprs: exprsForDay(midexpData.expressions, day - 1),
     scene,
   })
 }
