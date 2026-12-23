@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 
 /**
  * CSS를 index.html 안에 통째로 넣는다.
@@ -35,8 +37,39 @@ function inlineCss() {
   }
 }
 
+/**
+ * 서비스 워커(sw.js)를 만든다 — 빌드가 내놓은 파일 목록을 끼워 넣어서,
+ * 설치할 때 앱 전체를 기기에 받아 두게 한다(scripts/sw-template.js).
+ * CSS를 HTML에 심은 뒤에 돌아야 목록이 맞으므로 inlineCss 다음에 둔다.
+ */
+function serviceWorker() {
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const built = Object.keys(bundle).filter((f) => f !== 'index.html' && !f.endsWith('.map'))
+      const copied = existsSync('public') ? readdirSync('public') : [] // 아이콘·매니페스트
+      const assets = ['./', ...built, ...copied].sort()
+      // 파일 이름이 그대로여도 HTML(심어 둔 CSS)이 바뀌면 새 버전이다
+      const version = createHash('sha256')
+        .update(assets.join('|'))
+        .update(String(bundle['index.html']?.source ?? ''))
+        .digest('hex')
+        .slice(0, 12)
+      const source = readFileSync('scripts/sw-template.js', 'utf8')
+        .replace("const VERSION = '__VERSION__'", `const VERSION = ${JSON.stringify(version)}`)
+        .replace('const ASSETS = __ASSETS__', `const ASSETS = ${JSON.stringify(assets)}`)
+      if (source.includes('__ASSETS__') || source.includes('__VERSION__')) {
+        this.error('sw-template.js의 자리 표시가 채워지지 않았습니다')
+      }
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), inlineCss()],
+  plugins: [react(), inlineCss(), serviceWorker()],
   // 서브경로 배포(GitHub Pages)도 대비해 상대경로로 둔다.
   base: './',
 })

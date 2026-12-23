@@ -190,6 +190,38 @@ module.exports = {
     ok(seen, '빈칸 직접 채우기 화면에 도달')
   },
 
+  async '오프라인에서도 열린다'({ open, ok, title }) {
+    const { ctx, page } = await open({ plan: { day: 1, checks: {}, history: {} } })
+    // 서비스 워커가 앱 파일을 전부 받아 둘 때까지 기다린다
+    const saved = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready
+      for (let i = 0; i < 100; i += 1) {
+        const keys = await caches.keys()
+        const n = keys.length ? (await (await caches.open(keys[0])).keys()).length : 0
+        if (n >= 20 && navigator.serviceWorker.controller) return n
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      return 0
+    })
+    ok(saved >= 20, `앱 파일 ${saved}개를 기기에 받아 둠`)
+    ok((await page.locator('link[rel="manifest"]').count()) === 1, '홈 화면 설치 정보가 있음')
+
+    await ctx.setOffline(true)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForTimeout(800)
+    ok((await page.locator('.topbar .tabs .tab').count()) === 4, '인터넷이 끊겨도 앱이 열림')
+    // 끊긴 채로 수업을 시작하고, 한 번도 안 연 화면(자료실 → 문법)도 연다
+    await page.locator('button', { hasText: '수업 시작' }).click()
+    await page.waitForTimeout(1200)
+    ok(/약 \d+분 남음/.test(await page.locator('header .hint').first().innerText()), '끊긴 채로 수업이 시작됨')
+    await page.locator('.topbar .tab', { hasText: '자료실' }).click()
+    await page.waitForTimeout(800)
+    await page.locator('.subtabs[aria-label="자료실"] .tab', { hasText: '문법' }).click()
+    await page.waitForTimeout(1000)
+    ok((await page.locator('main').innerText()).length > 100, '끊긴 채로 처음 여는 화면도 열림')
+    await ctx.close()
+  },
+
   async '자료실'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
     await page.locator('.topbar .tab', { hasText: '자료실' }).click()
