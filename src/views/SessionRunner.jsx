@@ -233,7 +233,7 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
   }
 
   return (
-    <div className="stack stack--loose">
+    <div className="stack stack--loose lesson">
       <header className="stack stack--tight">
         <div className="row row--between" style={{ flexWrap: 'nowrap' }}>
           <span className="hint" style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
@@ -274,6 +274,8 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
         </div>
       </header>
 
+      {/* 무대 — 내용은 위에서 읽고, 누를 것은 엄지가 닿는 아래에 둔다(styles.css .lesson) */}
+      <div className="lesson__stage">
       <Atom
         key={idx}
         atom={atom}
@@ -288,6 +290,7 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
         onFinish={finishDay}
         session={session}
       />
+      </div>
     </div>
   )
 }

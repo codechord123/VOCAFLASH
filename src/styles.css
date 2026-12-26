@@ -1670,3 +1670,88 @@ main {
 .spot__word.is-wrong-word { background: var(--again-soft); color: var(--again); text-decoration: line-through; }
 .spot__word.is-picked-miss { outline: 2px dashed var(--border-strong, var(--border)); }
 .spot__fix { color: var(--accent-text); }
+
+/* ── 수업 화면 — 한 손 레이아웃 ──────────────────────────────────────
+   지하철에서 한 손으로 서서 쓴다. 예전에는 '다음' 버튼이 내용 바로 밑,
+   화면 위쪽 3분의 1에 있었고 아래 절반은 비어 있었다 — 엄지가 가장
+   닿기 어려운 자리다. 이제 읽을 것은 위에, 누를 것은 아래에 둔다.
+   화면마다 버튼 자리가 같아서 엄지를 옮길 일이 없다.
+   :has()를 모르는 옛 브라우저에서는 예전 배치 그대로 보인다. */
+
+/* 걷는 사람이 머리줄 글씨를 밟지 않게 길을 따로 낸다 */
+.lesson .progress--walk { margin-top: 14px; }
+
+.app:not(.app--guided) main:has(.lesson) {
+  padding-top: var(--s5);
+  padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom));
+}
+
+.lesson__stage > .stack {
+  display: flex;
+  flex-direction: column;
+  /* 화면 높이에서 위쪽(상단바 + 머리줄)과 아래 여백을 뺀 만큼 */
+  min-height: calc(100dvh - 204px - env(safe-area-inset-bottom));
+}
+
+/* 아래로 내려보내는 것 — 다음 버튼, 고를 보기, 채점 뒤의 결과 묶음 */
+.lesson__stage > .stack > .btn--block:last-child,
+.lesson__stage > .stack > .quiz__bank:last-child,
+.lesson__stage > .stack > .stack--tight:last-child:not(.panel):has(> .btn--block, > .grade-row, > .quiz__piece--line) {
+  margin-top: auto;
+}
+
+/* 고르는 보기는 답한 뒤에도 제자리에 — 결과 묶음이 그 밑에 붙는다.
+   (보기가 위로 튀어 올라가면 방금 누른 것을 눈이 놓친다) */
+.lesson__stage > .stack > .quiz__bank:not(.quiz__slot ~ .quiz__bank),
+.lesson__stage > .stack > .stack--tight:has(> .quiz__piece--line) {
+  margin-top: auto;
+}
+.lesson__stage > .stack > .quiz__bank:not(.quiz__slot ~ .quiz__bank) ~ .stack--tight:last-child:not(.panel),
+.lesson__stage > .stack > .stack--tight:has(> .quiz__piece--line) ~ .stack--tight:last-child:not(.panel) {
+  margin-top: 0;
+}
+
+/* 내용이 길어 화면을 넘겨도 '다음'은 늘 아래에 붙어 있다 */
+.lesson__stage > .stack > .btn--primary.btn--block:last-child {
+  position: sticky;
+  bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+  z-index: 5;
+  box-shadow: 0 -10px 14px 8px var(--bg), 0 14px 0 8px var(--bg);
+}
+
+.lesson .btn--block { min-height: 52px; font-size: 16px; }
+.lesson .grade-row .btn { min-height: 56px; }
+
+/* 고르는 보기 — 화면 폭을 다 쓰는 큰 버튼. 조각 은행(배열·조립)은 그대로 */
+.lesson__stage .stack > .quiz__bank:not(.quiz__slot ~ .quiz__bank) {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.lesson__stage .stack > .quiz__bank:not(.quiz__slot ~ .quiz__bank) > .quiz__piece {
+  min-height: 56px;
+  padding: var(--s3) var(--s4);
+  font-size: 16px;
+  text-align: center;
+  border-radius: var(--r3);
+}
+.lesson__stage .quiz__piece { min-height: 44px; }
+.lesson__stage .quiz__piece--line { min-height: 56px; padding: var(--s3) var(--s4); border-radius: var(--r3); }
+
+/* 채점 결과 — 맞았는지 틀렸는지가 색으로 먼저 보인다 */
+.lesson__stage > .stack > .stack--tight:last-child:has(> .quiz__verdict) {
+  padding: var(--s4);
+  margin-inline: calc(var(--s2) * -1);
+  border-radius: var(--r3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.lesson__stage > .stack > .stack--tight:last-child:has(> .quiz__verdict.is-right) {
+  background: var(--good-soft);
+  border-color: color-mix(in srgb, var(--good) 35%, transparent);
+}
+.lesson__stage > .stack > .stack--tight:last-child:has(> .quiz__verdict.is-wrong) {
+  background: var(--again-soft);
+  border-color: color-mix(in srgb, var(--again) 35%, transparent);
+}
+.lesson__stage .quiz__verdict { font-size: 16px; }
+.lesson__stage > .stack > .stack--tight:last-child:has(> .quiz__verdict) .hint { color: var(--text); opacity: 0.82; }
