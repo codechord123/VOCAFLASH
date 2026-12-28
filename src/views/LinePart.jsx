@@ -37,6 +37,7 @@ export default function LinePart({ cards, reviewCards, settings, commit }) {
         cards={swiping}
         settings={settings}
         commit={commit}
+        via="line"
         onExit={() => setSwiping(null)}
       />
     )

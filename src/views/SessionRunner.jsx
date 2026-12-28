@@ -11,6 +11,7 @@ import gateData from '../data/gate-quiz.json'
 // 구문 관문 문항을 quizId로 바로 찾기 위한 평탄 목록
 const GATE_SYNTAX_ALL = Object.values(gateData.syntax).flat()
 import { applyGrade, withProgress } from '../lib/srs.js'
+import { gradedToday } from '../lib/today.js'
 import { cardsFromMidExpressions } from '../lib/deck.js'
 import { addUnitCards } from '../lib/unitCards.js'
 import { DAY_KIND_LABELS, PLAN_DAYS, chapterLabel, completeDay, itemDone, sameDay, unitLabel } from '../lib/plan.js'
@@ -85,12 +86,8 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
   const progress = ((idx + 1) / atoms.length) * 100
   // 앞 원자가 읽을거리일 때만 뒤로 갈 수 있다 — 문항으로 돌아가면 채점이 겹친다
   const canRewind = idx > 0 && REWINDABLE.has(atoms[idx - 1]?.type) && !atoms[idx - 1]?.retry
-  // 남은 시간 어림 — 단어 몫은 오늘 이미 넘긴 장수를 빼고 센다
-  const gradedToday = state.reviewLog.filter(
-    (r) => sameDay(r.at) && r.via !== 'session-expr' && r.via !== 'session-warmup'
-  ).length
-  const swipeCards = Math.min(dueCards.length, Math.max(0, (settings?.dailyLimit ?? 20) - gradedToday))
-  const minsLeft = Math.max(1, Math.round(remainingSecs(atoms, idx, { swipeCards }) / 60))
+  // 남은 시간 어림 — dueCards는 오늘 이미 넘긴 장수를 뺀 나머지다
+  const minsLeft = Math.max(1, Math.round(remainingSecs(atoms, idx, { swipeCards: dueCards.length }) / 60))
 
   function next(opts = {}) {
     // 문항을 틀리면 그 문항이 뒤에 다시 줄을 선다. 재도전에서 또 틀려도
@@ -1330,21 +1327,18 @@ function Shadow({ anchor, quick = false, onNext }) {
 
 /** 단어 — 기존 스와이프를 세션 안에 그대로 얹는다. */
 function SwipeAtom({ dueCards, settings, commit, state, onNext }) {
-  // 이 원자에 들어선 순간의 묶음으로 고정한다
-  const gradedToday = state.reviewLog.filter(
-    (r) => sameDay(r.at) && r.via !== 'session-expr' && r.via !== 'session-warmup'
-  ).length
-  const quota = settings?.dailyLimit ?? 20
-  // 오늘 이미 넘긴 만큼은 빼고 남은 몫만 — 하루 상한을 넘기지 않는다
-  const [cards] = useState(() => dueCards.slice(0, Math.max(0, quota - gradedToday)))
+  // 이 원자에 들어선 순간의 묶음으로 고정한다. dueCards는 오늘 이미 넘긴
+  // 만큼을 뺀 남은 몫이다(lib/today.js).
+  const [cards] = useState(() => dueCards)
+  const done = gradedToday(state.reviewLog)
 
-  if (cards.length === 0 || gradedToday >= quota) {
+  if (cards.length === 0) {
     return (
       <div className="stack">
         <div className="empty">
           <div className="empty__icon">✓</div>
           <div className="empty__title">오늘 단어 몫은 끝났습니다</div>
-          <p className="empty__body">오늘 {gradedToday}장을 넘겼습니다.</p>
+          <p className="empty__body">오늘 {done}장을 넘겼습니다.</p>
         </div>
         <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
       </div>

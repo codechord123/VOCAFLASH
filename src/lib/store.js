@@ -8,6 +8,7 @@
 // 선택 기능이 아니라 필수다. exportAll()이 유일한 백업 수단이다.
 
 import { mergeStates, mergeWords, sameState } from './merge.js'
+import { DAILY_LIMIT, NEW_PER_DAY, upgradeVocabRule } from './today.js'
 
 const KEY = 'script-study.v1'
 // 단어 상태는 words.js가 이 키로 따로 쓴다. 백업에 같이 담아야 해서
@@ -61,10 +62,12 @@ const DEFAULTS = {
   settings: {
     apiKey: '',
     model: 'claude-sonnet-5',
-    dailyLimit: 20,
-    // 복습에 포함할 덱. B2 단어장 899개는 기본으로 꺼둔다 — 첫날 천 개가
-    // 밀리면 앱을 안 열게 된다. 단어장 탭에서는 꺼져 있어도 항상 보인다.
-    activeDecks: { highlight: true, note: true, unit: true, line: true, b2: false },
+    dailyLimit: DAILY_LIMIT,
+    newPerDay: NEW_PER_DAY,
+    // 복습에 포함할 덱. 새 낱말은 하루 몫만 나오므로 단어장을 켜 두어도
+    // 한꺼번에 밀리지 않는다.
+    activeDecks: { highlight: true, note: true, unit: true, line: true, b2: true },
+    vocabRule: 2,
     // have, been 같은 기초 단어는 카드에서 가린다. 읽다가 구문이 걸려
     // 표시한 자리라 단어 자체는 이미 아는 것들이다. 지우지 않고 가린다.
     hideBasicWords: true,
@@ -134,7 +137,7 @@ function read() {
     return {
       ...structuredClone(DEFAULTS),
       ...parsed,
-      settings: { ...DEFAULTS.settings, ...(parsed.settings ?? {}) },
+      settings: { ...DEFAULTS.settings, ...upgradeVocabRule(parsed.settings) },
     }
   } catch (err) {
     console.error('저장본을 읽지 못했습니다. 기본값으로 시작합니다.', err)

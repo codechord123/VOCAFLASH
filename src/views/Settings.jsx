@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { store } from '../lib/store.js'
 import { MAX_BOX, BOX_INTERVALS } from '../lib/srs.js'
+import { DAILY_LIMIT, NEW_PER_DAY } from '../lib/today.js'
 import { DECKS } from '../lib/deck.js'
 import { RATES, canSpeak, getRate, setRate, speak } from '../lib/tts.js'
 import { parseConfig, readConfig, resetCloud, saveConfig, signIn, signOut, syncNow } from '../lib/cloud.js'
@@ -273,7 +274,7 @@ function CloudSection({ cloud }) {
 export default function Settings({ cards, settings, stats, commit, onReload, onClose, cloud }) {
   const [msg, setMsg] = useState(null)
   const fileRef = useRef(null)
-  const [limitDraft, setLimitDraft] = useState(String(settings.dailyLimit ?? 20))
+  const [limitDraft, setLimitDraft] = useState(String(settings.dailyLimit ?? DAILY_LIMIT))
 
   function set(key, value) {
     commit((s) => ({ ...s, settings: { ...s.settings, [key]: value } }))
@@ -445,10 +446,28 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
             }}
           />
           <span className="hint">
-            카드가 쌓이면 "오늘 300개"가 떠서 오히려 안 하게 됩니다. 낮은
-            박스(모르는 것)부터 이 개수만 올라옵니다.
+            새 낱말까지 합친 하루 카드 수입니다. 돌아올 날이 많이 지난
+            카드부터 이 개수만 올라옵니다.
           </span>
         </label>
+        <div className="field">
+          <span className="label">하루 새 낱말</span>
+          <div className="row" style={{ gap: 'var(--s2)' }}>
+            {[3, 6, 10].map((n) => (
+              <button
+                key={n}
+                className={`btn btn--sm${(settings.newPerDay ?? NEW_PER_DAY) === n ? ' btn--primary' : ''}`}
+                aria-pressed={(settings.newPerDay ?? NEW_PER_DAY) === n}
+                onClick={() => set('newPerDay', n)}
+              >
+                {n}개
+              </button>
+            ))}
+          </div>
+          <span className="hint">
+            복습이 많이 밀린 날은 앱이 2~3개로 줄여 밀린 것부터 비웁니다.
+          </span>
+        </div>
 
         <div className="panel stack stack--tight">
           <h4>박스별 재등장 간격</h4>

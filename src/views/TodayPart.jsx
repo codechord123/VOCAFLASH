@@ -120,7 +120,7 @@ export default function TodayPart({ state, cards, dueCards, settings, commit, on
           .filter((u) => u.id !== today.unit?.id)
           .slice(0, 2)
   const resuming = plan.session?.day === plan.day
-  const wordCount = Math.min(dueCards.length, settings?.dailyLimit ?? 20)
+  const wordCount = dueCards.length
 
   // 오늘 수업의 차례. 예전에는 단어·과업·회독 세 칸을 체크리스트로 두고
   // 칸마다 '가기'가 있었는데, 수업 하나가 이미 전부를 순서대로 끌고 가서

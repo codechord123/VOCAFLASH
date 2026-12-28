@@ -32,7 +32,7 @@ const SPEEDS = [
   { id: 'fast', label: '빠르게', front: 1500, back: 2000 },
 ]
 
-export default function Swipe({ cards, settings, commit, onExit }) {
+export default function Swipe({ cards, settings, commit, onExit, via = 'swipe' }) {
   const [queue, setQueue] = useState(() => cards.map((c) => c.id))
   const [round, setRound] = useState(1)
   const [unknown, setUnknown] = useState(() => [])
@@ -99,7 +99,7 @@ export default function Swipe({ cards, settings, commit, onExit }) {
             cardId: card.id,
             grade,
             round,
-            via: 'swipe',
+            via,
           },
         ],
       }))
@@ -118,7 +118,7 @@ export default function Swipe({ cards, settings, commit, onExit }) {
         busy.current = false
       }, 180)
     },
-    [card, round, commit]
+    [card, round, commit, via]
   )
 
   /**

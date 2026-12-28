@@ -3,7 +3,7 @@ import Vocab from './Vocab.jsx'
 import Swipe from './Swipe.jsx'
 import LinePart from './LinePart.jsx'
 import MistakeNote from './MistakeNote.jsx'
-import { selectDueCards, deckStats } from '../lib/srs.js'
+import { BOX_INTERVALS, selectDueCards, deckStats } from '../lib/srs.js'
 import { filterByLevel } from '../lib/level.js'
 import { TOPICS } from '../lib/topics.js'
 
@@ -25,7 +25,7 @@ const SUB = [
   { id: 'list', label: '목록' },
 ]
 
-export default function VocabPart({ cards, reviewCards, settings, commit }) {
+export default function VocabPart({ cards, reviewCards, studyCards: studyReviewCards, today, settings, commit }) {
   const [sub, setSub] = useState('review')
   const [swiping, setSwiping] = useState(null)
 
@@ -39,15 +39,9 @@ export default function VocabPart({ cards, reviewCards, settings, commit }) {
     () => filterByLevel(cards, { hideBasic, wordsOnly: true }),
     [cards, hideBasic]
   )
-  const studyReviewCards = useMemo(
-    () => filterByLevel(reviewCards, { hideBasic, wordsOnly: true }),
-    [reviewCards, hideBasic]
-  )
-
-  const dueCards = useMemo(
-    () => selectDueCards(studyReviewCards, { limit: settings.dailyLimit }),
-    [studyReviewCards, settings.dailyLimit]
-  )
+  // 복습 덱(켜진 것만)과 오늘 몫은 앱이 한 번 계산해 내려준다 — 수업·배지·
+  // 이 화면이 같은 묶음을 봐야 숫자가 어긋나지 않는다
+  const dueCards = today.cards
   const stats = useMemo(() => deckStats(studyReviewCards), [studyReviewCards])
 
   /**
@@ -125,6 +119,7 @@ export default function VocabPart({ cards, reviewCards, settings, commit }) {
           dueCards={dueCards}
           piles={piles}
           stats={stats}
+          today={today}
           onStart={(sel) => setSwiping(sel)}
           onGoTopic={() => setSub('topic')}
         />
@@ -152,7 +147,7 @@ export default function VocabPart({ cards, reviewCards, settings, commit }) {
   )
 }
 
-function Review({ dueCards, piles, stats, onStart, onGoTopic }) {
+function Review({ dueCards, piles, stats, today, onStart, onGoTopic }) {
   if (stats.total === 0) {
     return (
       <div className="empty">
@@ -175,9 +170,17 @@ function Review({ dueCards, piles, stats, onStart, onGoTopic }) {
   return (
     <div className="stack stack--loose">
       {dueCards.length > 0 ? (
-        <button className="btn btn--primary btn--block" onClick={() => onStart(dueCards)}>
-          스와이프로 {dueCards.length}개 넘기기
-        </button>
+        <div className="stack stack--tight">
+          <button className="btn btn--primary btn--block" onClick={() => onStart(dueCards)}>
+            스와이프로 {dueCards.length}개 넘기기
+          </button>
+          <p className="hint">
+            {[today.reviews.length > 0 && `복습 ${today.reviews.length}`, today.fresh.length > 0 && `새 낱말 ${today.fresh.length}`]
+              .filter(Boolean)
+              .join(' · ')}
+            {today.waiting > 0 && ` · ${today.waiting}장은 내일 이어서`}
+          </p>
+        </div>
       ) : (
         <div className="empty">
           <div className="empty__icon">✓</div>
@@ -210,7 +213,7 @@ function Review({ dueCards, piles, stats, onStart, onGoTopic }) {
       <section className="stack stack--tight">
         <div className="section-title">박스별 분포</div>
         <p className="hint">
-          박스가 오를수록 다시 보는 간격이 길어집니다 — 1·3·7·14·30일.
+          박스가 오를수록 다시 보는 간격이 길어집니다 — {BOX_INTERVALS.join('·')}일.
           틀리면 1번으로 돌아갑니다.
         </p>
         {stats.byBox.map((n, i) => (

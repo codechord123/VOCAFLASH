@@ -5,9 +5,19 @@
 //
 // 노션의 `회독` 필드가 손으로 세던 것을 이 엔진이 대신한다.
 
-/** 박스별 재등장 간격(일). 박스 1이 가장 자주. */
-export const BOX_INTERVALS = [1, 3, 7, 14, 30]
+/**
+ * 박스별 재등장 간격(일). 박스 1이 가장 자주.
+ *
+ * 처음에는 1·3·7·14·30이었다. 하루에 새로 들어오는 카드가 열 장 남짓이라
+ * 그 간격으로는 복습이 하루 상한을 늘 넘쳤고, 넘친 만큼 뒤 상자가 한 달
+ * 넘게 밀렸다. 제때 오는 25일이 밀려서 59일 만에 오는 14일보다 낫다.
+ */
+export const BOX_INTERVALS = [1, 4, 10, 25, 60]
 export const MAX_BOX = BOX_INTERVALS.length
+/** 처음 보자마자 안 카드가 가는 상자 — 원래 알던 것이라 며칠 뒤에 또 물을 이유가 없다. */
+export const KNOWN_BOX = 4
+// 배우고 나서 생긴 카드는 '처음 보자마자'가 아니다
+const LEARNED_FIRST = new Set(['mistake', 'unit', 'line'])
 
 /** 복습 평가 3단계. 손가락 하나로 누를 수 있는 개수. */
 export const GRADES = {
@@ -62,7 +72,8 @@ export function applyGrade(card, grade, now = new Date()) {
   let lapseCount = card.lapseCount
 
   if (grade === GRADES.GOOD) {
-    box = Math.min(card.box + 1, MAX_BOX)
+    const atFirstSight = (card.reviewCount ?? 0) === 0 && !LEARNED_FIRST.has(card.deck)
+    box = atFirstSight ? KNOWN_BOX : Math.min(card.box + 1, MAX_BOX)
   } else if (grade === GRADES.AGAIN) {
     box = 1
     lapseCount += 1
@@ -114,9 +125,9 @@ export function isDue(card, now = new Date()) {
  *
  * 카드가 수백 개로 늘어나면 "오늘 200개"가 떠서 사람이 도망간다.
  * 그래서 상한을 둔다. 정렬 순서에 의도가 있다:
- *   1) 낮은 박스 먼저 — 모르는 것을 우선한다
- *   2) 오래 밀린 것 먼저 — 밀린 카드가 영구히 뒤로 밀리지 않게
- *   3) 자주 틀린 것 먼저
+ *   1) 간격에 견주어 많이 늦은 것 먼저 — 하루 간격 카드의 하루 지각과
+ *      3주 간격 카드의 3주 지각을 같게 본다. 어느 상자도 굶지 않는다
+ *   2) 자주 틀린 것 먼저
  */
 export function selectDueCards(cards, { limit = 20, now = new Date() } = {}) {
   return cards
@@ -126,11 +137,16 @@ export function selectDueCards(cards, { limit = 20, now = new Date() } = {}) {
         // 본인이 직접 표시·메모한 것이 항상 먼저. 남이 고른 단어장보다
         // 읽다가 스스로 막힌 표현의 우선순위가 높다.
         (a.priority ?? 0) - (b.priority ?? 0) ||
-        a.box - b.box ||
-        a.dueAt - b.dueAt ||
+        lateness(b, now) - lateness(a, now) ||
         b.lapseCount - a.lapseCount
     )
     .slice(0, limit)
+}
+
+/** 간격에 견준 지각. 제날에 온 하루 간격 카드가 1이다. */
+export function lateness(card, now = new Date()) {
+  const over = Math.max(0, (dayKey(now) - card.dueAt) / DAY_MS)
+  return (over + 1) / BOX_INTERVALS[(card.box ?? 1) - 1]
 }
 
 /** 상단에 띄울 요약. 빈 상태 화면을 그릴 때도 쓴다. */

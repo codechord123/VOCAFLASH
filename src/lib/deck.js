@@ -50,7 +50,9 @@ export const DECKS = {
     id: 'b2',
     label: 'B2 단어장',
     hint: '발음기호·예문·유의어가 붙은 일반 어휘',
-    defaultOn: false,
+    // 예전에는 꺼 두었다 — 한꺼번에 밀렸기 때문이다. 이제 새 낱말은 하루
+    // 몫만 나오므로(lib/today.js) 켜 두어야 새것이 끊기지 않는다.
+    defaultOn: true,
     priority: 1,
   },
   line: {
@@ -201,7 +203,8 @@ export function cardsFromVocabNotes(notes) {
  * VOCAFLASH에 이미 있던 B2 단어 899개.
  *
  * 앞의 두 덱과 성격이 다르다 — 본인이 읽다가 막힌 표현이 아니라
- * 미리 정리된 일반 어휘다. 그래서 priority를 낮추고 기본은 꺼둔다.
+ * 미리 정리된 일반 어휘다. 그래서 priority를 낮춰, 표시해 둔 낱말을 다
+ * 만난 뒤에 이어진다.
  * 대신 발음기호·예문·유의어·반의어가 갖춰져 있어 카드 뒷면이 풍부하다.
  */
 export function cardsFromB2Words(words) {
@@ -229,6 +232,14 @@ export function cardsFromB2Words(words) {
     byWord.set(key, { row: w, index: i, topicIds: w.Topic_ID != null ? [w.Topic_ID] : [] })
   })
 
+  // 나오는 순서는 주제를 돌아가며 — 자료 순서대로면 기술 낱말만 일주일이다
+  const nth = new Map()
+  const rankOf = (topic) => {
+    const n = nth.get(topic) ?? 0
+    nth.set(topic, n + 1)
+    return n * 100 + (Number(topic) || 0)
+  }
+
   return [...byWord.values()].map(({ row: w, index, topicIds }) =>
     createCard({
       id: `card:b2-${String(index + 1).padStart(4, '0')}`,
@@ -249,6 +260,7 @@ export function cardsFromB2Words(words) {
         topicIds,
         deck: 'b2',
         priority: DECKS.b2.priority,
+        rank: rankOf(w.Topic_ID ?? 0),
       },
     })
   )

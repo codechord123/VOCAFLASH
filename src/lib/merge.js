@@ -8,6 +8,8 @@
 // 거치므로, 로그를 그냥 이어 붙이면 동기화할 때마다 기록이 두 배가 된다 —
 // 예전 불러오기가 실제로 그랬다. 로그는 키로 중복을 걷어 낸다.
 
+import { upgradeVocabRule } from './today.js'
+
 function newerOf(a, b) {
   return (b?.updatedAt ?? 0) > (a?.updatedAt ?? 0) ? b : a
 }
@@ -149,7 +151,12 @@ export function mergeStates(a, b) {
       .slice(-300),
     importedSeeds: { ...(a.importedSeeds ?? {}), ...(b.importedSeeds ?? {}) },
     // 설정은 진행으로 비교할 수 없다 — 최근에 손댄 쪽
-    settings: { ...(newer === a ? b.settings : a.settings), ...(newer.settings ?? {}) },
+    // 예전 규칙의 기본값(상한 20, 단어장 꺼짐)이 다른 기기에서 되돌아오지 않게
+    // 양쪽을 새 규칙으로 올린 뒤에 합친다
+    settings: {
+      ...upgradeVocabRule(newer === a ? b.settings : a.settings),
+      ...upgradeVocabRule(newer.settings),
+    },
     lastBackupAt: Math.max(a.lastBackupAt ?? 0, b.lastBackupAt ?? 0) || null,
   }
 }

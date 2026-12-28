@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { store } from './lib/store.js'
-import { deckStats, selectDueCards, withProgress } from './lib/srs.js'
+import { deckStats, withProgress } from './lib/srs.js'
+import { gradedToday, selectToday } from './lib/today.js'
 import { filterByLevel } from './lib/level.js'
 import {
   DECKS,
@@ -248,17 +249,25 @@ export default function App() {
   // 20이라 해놓고 열면 12장이 나오면 셈을 못 믿게 된다.
   // 배지와 오늘 화면이 같은 카드 뭉치를 쓴다 — 숫자 따로 카드 따로면
   // 오늘 화면에서 '20개'를 보고 눌렀는데 18장이 나오는 일이 생긴다.
-  const dueStudyCards = useMemo(
+  const studyCards = useMemo(
     () =>
-      selectDueCards(
-        filterByLevel(reviewCards, {
-          hideBasic: state.settings.hideBasicWords !== false,
-          wordsOnly: true,
-        }),
-        { limit: state.settings.dailyLimit }
-      ),
-    [reviewCards, state.settings.dailyLimit, state.settings.hideBasicWords]
+      filterByLevel(reviewCards, {
+        hideBasic: state.settings.hideBasicWords !== false,
+        wordsOnly: true,
+      }),
+    [reviewCards, state.settings.hideBasicWords]
   )
+  // 오늘 이미 넘긴 만큼을 뺀 나머지다. 몫을 다 하면 0이 된다.
+  const todayWords = useMemo(
+    () =>
+      selectToday(studyCards, {
+        limit: state.settings.dailyLimit,
+        newPerDay: state.settings.newPerDay,
+        graded: gradedToday(state.reviewLog),
+      }),
+    [studyCards, state.reviewLog, state.settings.dailyLimit, state.settings.newPerDay]
+  )
+  const dueStudyCards = todayWords.cards
   const dueCount = dueStudyCards.length
 
   /** 저장과 화면 상태를 함께 갱신한다. 한쪽만 바뀌면 새로고침에 사라진다. */
@@ -402,6 +411,8 @@ export default function App() {
             <VocabPart
               cards={cards}
               reviewCards={reviewCards}
+              studyCards={studyCards}
+              today={todayWords}
               settings={state.settings}
               commit={commit}
             />

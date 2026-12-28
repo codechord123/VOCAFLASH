@@ -202,17 +202,9 @@ export function itemDone(item, plan, ctx) {
   if (plan?.checks?.[item.id]) return true
   switch (item.auto) {
     case 'due-zero': {
-      // 밀린 카드가 많으면 20장을 넘겨도 다음 20장이 바로 '오늘 볼
-      // 카드'로 채워진다. due가 0이 되기를 기다리면 단어 칸이 영원히
-      // 안 끝난다 — 하루 몫은 상한만큼 채점했으면 끝난 것이다.
-      if (ctx.dueCount === 0) return true
-      const limit = ctx.dailyLimit ?? 20
-      const today = (ctx.reviewLog ?? []).reduce(
-        // 영화 표현 소개와 오답 되잡기는 단어 몫과 따로 센다 — 단어 20장을 갉아먹지 않게
-        (n, r) => n + (sameDay(r.at) && r.via !== 'session-expr' && r.via !== 'session-warmup' ? 1 : 0),
-        0
-      )
-      return today >= limit
+      // dueCount는 이미 오늘 넘긴 만큼을 뺀 나머지다(lib/today.js).
+      // 하루 몫을 다 했으면 밀린 카드가 더 있어도 0이다.
+      return ctx.dueCount === 0
     }
     case 'read-today': {
       const rec = ctx.reads?.[`before-sunrise-c${item.chapter}`]
