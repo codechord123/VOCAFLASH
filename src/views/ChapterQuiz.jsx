@@ -65,7 +65,7 @@ export default function ChapterQuiz({ analysis, levels, phrases, record = null, 
     return (
       <div className="panel">
         <p className="hint" style={{ margin: 0 }}>
-          이 챕터는 아직 퀴즈로 낼 자료가 모자랍니다.
+          이 챕터는 아직 퀴즈로 낼 자료가 모자라요.
         </p>
       </div>
     )
@@ -119,7 +119,7 @@ export default function ChapterQuiz({ analysis, levels, phrases, record = null, 
 
         {wrong.length === 0 ? (
           <p className="hint" style={{ margin: 0 }}>
-            전부 맞혔습니다. 다음 챕터로 가세요.
+            전부 맞혔어요. 다음 챕터로 가세요.
           </p>
         ) : (
           <div className="stack stack--tight">
@@ -181,7 +181,7 @@ export default function ChapterQuiz({ analysis, levels, phrases, record = null, 
       {checked && (
         <div className="stack stack--tight">
           <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {checked.correct ? '맞았습니다' : '다시 보세요'}
+            {checked.correct ? '맞았어요' : '아쉬워요'}
           </div>
           {!checked.correct && (
             <div className="read" style={{ fontSize: 15 }}>

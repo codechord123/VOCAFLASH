@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
-import { canSpeak, speak, stopSpeaking } from '../lib/tts.js'
+import { SLOW_RATE, canSpeak, speak, stopSpeaking } from '../lib/tts.js'
 
 /**
  * 듣기 버튼. 누르면 영어 문장을 읽고, 읽는 동안 한 번 더 누르면 멈춘다.
  * 손가락 끝으로 누르기 좋게 탭 영역은 44px.
  */
-export default function ListenButton({ text, label = '듣기', compact = false, autoPlay = false }) {
+export default function ListenButton({ text, label = '듣기', compact = false, autoPlay = false, slow = false }) {
   const [playing, setPlaying] = useState(false)
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function ListenButton({ text, label = '듣기', compact = false, 
   return (
     <button
       type="button"
-      className={`listen-btn${compact ? ' listen-btn--compact' : ''}${playing ? ' is-playing' : ''}`}
+      className={`listen-btn${compact ? ' listen-btn--compact' : ''}${slow ? ' listen-btn--slow' : ''}${playing ? ' is-playing' : ''}`}
       aria-label={playing ? '멈추기' : label}
       // 카드는 누르기·끌기를 받아 뒤집고 넘긴다 — 듣기 버튼의 손가락이
       // 카드까지 내려가지 않게 끊는다
@@ -41,10 +41,10 @@ export default function ListenButton({ text, label = '듣기', compact = false, 
           return
         }
         setPlaying(true)
-        speak(text).then(() => setPlaying(false))
+        speak(text, slow ? { rate: SLOW_RATE } : {}).then(() => setPlaying(false))
       }}
     >
-      <Icon name="speaker" size={compact ? 18 : 20} />
+      {!slow && <Icon name="speaker" size={compact ? 18 : 20} />}
       {!compact && <span>{playing ? '멈추기' : label}</span>}
     </button>
   )

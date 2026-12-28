@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import Vocab from './Vocab.jsx'
 import Swipe from './Swipe.jsx'
 import LinePart from './LinePart.jsx'
-import MistakeNote from './MistakeNote.jsx'
+import Icon from './Icon.jsx'
+import { Rows } from './LibraryPart.jsx'
 import { BOX_INTERVALS, selectDueCards, deckStats } from '../lib/srs.js'
 import { filterByLevel } from '../lib/level.js'
 import { TOPICS } from '../lib/topics.js'
@@ -21,7 +22,6 @@ const SUB = [
   { id: 'review', label: '복습' },
   { id: 'topic', label: '주제별' },
   { id: 'line', label: '문장' },
-  { id: 'mistakes', label: '오답' },
   { id: 'list', label: '목록' },
 ]
 
@@ -138,10 +138,6 @@ export default function VocabPart({ cards, reviewCards, studyCards: studyReviewC
         />
       )}
 
-      {sub === 'mistakes' && (
-        <MistakeNote cards={cards} settings={settings} commit={commit} />
-      )}
-
       {sub === 'list' && <Vocab cards={studyCards} commit={commit} />}
     </div>
   )
@@ -151,87 +147,81 @@ function Review({ dueCards, piles, stats, today, onStart, onGoTopic }) {
   if (stats.total === 0) {
     return (
       <div className="empty">
-        <div className="empty__icon">◆</div>
-        <div className="empty__title">카드가 없습니다</div>
-        <p className="empty__body">설정에서 복습할 덱을 켜 주세요.</p>
+        <div className="empty__icon"><Icon name="cards" size={30} /></div>
+        <div className="empty__title">카드가 없어요</div>
+        <p className="empty__body">설정에서 복습할 단어장을 켜 주세요.</p>
       </div>
     )
   }
 
-  // 눌러서 바로 넘길 수 있는 묶음들. 숫자가 곧 입구다.
-  const tiles = [
-    { key: 'due', value: dueCards.length, label: '오늘 볼 카드', cards: piles.due, accent: true },
-    { key: 'unlearned', value: piles.unlearned.length, label: '아직 못 외운 것', cards: piles.unlearned },
-    { key: 'fresh', value: piles.fresh.length, label: '아직 안 본 것', cards: piles.fresh },
-    { key: 'learned', value: piles.learned.length, label: '익힘', cards: piles.learned },
-    { key: 'all', value: stats.total, label: '전체', cards: piles.all },
+  const count = dueCards.length
+  const seen = stats.total - piles.fresh.length
+  // 오늘 몫 말고 더 하고 싶을 때. 숫자가 곧 입구다 — "아직 안 본 807개"를
+  // 보고도 거기로 갈 방법이 없으면 숫자가 벽이 된다.
+  const more = [
+    { icon: 'rotate', name: '아직 못 외운 것', cards: piles.unlearned },
+    { icon: 'star', name: '아직 안 본 것', cards: piles.fresh },
+    { icon: 'check', name: '다 외운 것', cards: piles.learned },
+    { icon: 'cards', name: '전체', cards: piles.all },
   ]
 
   return (
-    <div className="stack stack--loose">
-      {dueCards.length > 0 ? (
-        <div className="stack stack--tight">
-          <button className="btn btn--primary btn--block" onClick={() => onStart(dueCards)}>
-            스와이프로 {dueCards.length}개 넘기기
-          </button>
-          <p className="hint">
-            {[today.reviews.length > 0 && `복습 ${today.reviews.length}`, today.fresh.length > 0 && `새 낱말 ${today.fresh.length}`]
-              .filter(Boolean)
-              .join(' · ')}
-            {today.waiting > 0 && ` · ${today.waiting}장은 내일 이어서`}
-          </p>
+    <div className="home">
+      <section className="card">
+        <div className="card__top">
+          <span>오늘의 단어</span>
+          {count > 0 && <span>약 {Math.max(1, Math.round((count * 7) / 60))}분</span>}
         </div>
-      ) : (
-        <div className="empty">
-          <div className="empty__icon">✓</div>
-          <div className="empty__title">오늘 볼 카드가 없습니다</div>
-          <p className="empty__body">
-            예정된 복습을 다 끝냈습니다. 아래 숫자를 눌러 그 묶음만 몰아서
-            넘길 수 있습니다.
-          </p>
-          <button className="btn btn--primary" onClick={onGoTopic}>
-            주제 고르기
-          </button>
-        </div>
-      )}
-
-      <div className="tiles">
-        {tiles.map((t) => (
-          <button
-            key={t.key}
-            className={`tile tile--action${t.accent ? ' tile--accent' : ''}`}
-            disabled={t.cards.length === 0}
-            onClick={() => onStart(t.cards)}
-            title={t.cards.length > 0 ? `${t.label} ${t.value}개 넘기기` : '넘길 카드가 없습니다'}
-          >
-            <div className="tile__value">{t.value.toLocaleString('ko')}</div>
-            <div className="tile__label">{t.label}</div>
-          </button>
-        ))}
-      </div>
-
-      <section className="stack stack--tight">
-        <div className="section-title">박스별 분포</div>
-        <p className="hint">
-          박스가 오를수록 다시 보는 간격이 길어집니다 — {BOX_INTERVALS.join('·')}일.
-          틀리면 1번으로 돌아갑니다.
+        <h2 className="card__title">{count > 0 ? `${count}장을 넘겨 볼까요?` : '오늘 볼 단어를 다 봤어요'}</h2>
+        <p className="hint" style={{ margin: '6px 0 0' }}>
+          {count > 0
+            ? [
+                today.reviews.length > 0 && `복습 ${today.reviews.length}`,
+                today.fresh.length > 0 && `새 낱말 ${today.fresh.length}`,
+                today.waiting > 0 && `${today.waiting}장은 내일 이어서`,
+              ].filter(Boolean).join(' · ')
+            : '더 하고 싶으면 아래에서 골라 보세요.'}
         </p>
-        {stats.byBox.map((n, i) => (
-          <div className="meter-row" key={i}>
-            <div className="meter-row__label">
-              <span>박스 {i + 1}</span>
-              <span>{n.toLocaleString('ko')}</span>
+        {count > 0 ? (
+          <button className="btn btn--primary btn--block" onClick={() => onStart(dueCards)}>시작하기</button>
+        ) : (
+          <button className="btn btn--soft btn--block" onClick={onGoTopic}>주제 고르기</button>
+        )}
+      </section>
+
+      <Rows
+        title="더 하기"
+        rows={more.map((m) => ({
+          ...m,
+          value: `${m.cards.length.toLocaleString('ko')}장`,
+          onClick: m.cards.length > 0 ? () => onStart(m.cards) : undefined,
+        }))}
+      />
+
+      <section className="card">
+        <div className="card__top">
+          <span>지금까지 만난 단어</span>
+          <b>{seen.toLocaleString('ko')} / {stats.total.toLocaleString('ko')}</b>
+        </div>
+        <div className="boxes" style={{ marginTop: 16 }}>
+          {stats.byBox.map((n, i) => (
+            <div className="meter-row" key={i}>
+              <div className="meter-row__label">
+                <span>{BOX_INTERVALS[i]}일 뒤에 다시</span>
+                <span>{(i === 0 ? n - piles.fresh.length : n).toLocaleString('ko')}</span>
+              </div>
+              <div className="progress">
+                <div
+                  className="progress__bar"
+                  style={{ width: seen > 0 ? `${((i === 0 ? n - piles.fresh.length : n) / seen) * 100}%` : '0%' }}
+                />
+              </div>
             </div>
-            <div className="progress">
-              <div
-                className="progress__bar"
-                style={{
-                  width: stats.total ? `${(n / stats.total) * 100}%` : '0%',
-                }}
-              />
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <p className="hint" style={{ margin: '14px 0 0' }}>
+          맞힐 때마다 다음에 만나는 날이 멀어지고, 틀리면 내일 다시 나와요.
+        </p>
       </section>
     </div>
   )
@@ -301,8 +291,7 @@ function TopicPicker({ cards, onStart }) {
   return (
     <div className="stack stack--loose">
       <p className="hint">
-        주제를 골라 그 안의 단어만 몰아서 넘깁니다. 복습 예정일과 상관없이
-        전부 나오고, 넘긴 결과는 복습 일정에 반영됩니다.
+        한 묶음만 골라서 몰아 볼 수 있어요. 넘긴 결과는 복습 일정에도 들어가요.
       </p>
 
       {everMissed.length > 0 && (
@@ -310,20 +299,14 @@ function TopicPicker({ cards, onStart }) {
           <div className="section-title">아직 못 외운 단어</div>
           <div
             className="panel"
-            style={{
-              padding: 'var(--s3) var(--s4)',
-              borderColor: unknown.length > 0 ? 'var(--accent-border)' : undefined,
-              background: unknown.length > 0 ? 'var(--accent-soft)' : undefined,
-            }}
           >
             <div className="row row--between">
               <span className="list__main">
                 <span className="list__title">
-                  ← 로 넘긴 뒤 아직 못 맞힌 것 {unknown.length}개
+                  모르겠다고 넘긴 것 {unknown.length}개
                 </span>
                 <span className="list__meta">
-                  지금까지 모름으로 넘긴 단어 {everMissed.length}개 ·
-                  맞히면 이 묶음에서 빠집니다
+                  지금까지 {everMissed.length}개 · 맞히면 여기서 빠져요
                 </span>
               </span>
               <button
@@ -350,7 +333,7 @@ function TopicPicker({ cards, onStart }) {
       {groups.mistakes.length > 0 && (
         <section className="stack">
           <div className="section-title">내가 틀린 것</div>
-          <GroupRow icon="✗" name="퀴즈·연습 오답" cards={groups.mistakes} onStart={onStart} />
+          <GroupRow name="퀴즈·연습 오답" cards={groups.mistakes} onStart={onStart} />
         </section>
       )}
 
@@ -358,7 +341,7 @@ function TopicPicker({ cards, onStart }) {
         <section className="stack">
           <div className="section-title">작품에서 나온 표현</div>
           {groups.works.map((g) => (
-            <GroupRow key={g.name} icon="◆" name={g.name} cards={g.cards} onStart={onStart} />
+            <GroupRow key={g.name} name={g.name} cards={g.cards} onStart={onStart} />
           ))}
         </section>
       )}
@@ -367,7 +350,6 @@ function TopicPicker({ cards, onStart }) {
         <section className="stack">
           <div className="section-title">주제별 어휘</div>
           <GroupRow
-            icon="◇"
             name="주제별 어휘"
             cards={groups.topical}
             onStart={onStart}
@@ -378,7 +360,7 @@ function TopicPicker({ cards, onStart }) {
   )
 }
 
-function GroupRow({ icon, name, cards, onStart }) {
+function GroupRow({ name, cards, onStart }) {
   // 세 칸이 전체와 맞아떨어져야 한다. 예전에는 '안 본 것'과 '익힘'만
   // 띄워서, 한 번 봤지만 아직 5번 상자까지 못 올린 것들이 어느 숫자에도
   // 안 들어갔다 — 561개인데 442 + 0으로 보이니 119개가 사라진 셈이었다.
@@ -404,13 +386,10 @@ function GroupRow({ icon, name, cards, onStart }) {
   const allLearned = learned === cards.length
 
   return (
-    <div className="panel" style={{ padding: 'var(--s3) var(--s4)' }}>
+    <div className="panel">
       <div className="row row--between">
         <span className="list__main">
           <span className="list__title">
-            <span aria-hidden="true" style={{ marginRight: 6 }}>
-              {icon}
-            </span>
             {name}
           </span>
           <span className="list__meta">

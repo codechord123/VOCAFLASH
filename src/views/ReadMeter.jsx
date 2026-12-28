@@ -63,7 +63,7 @@ export function ReadTracker({ read, onMark, onUndo, unit = '회독', verb = '읽
           </span>
           <span className="list__meta">
             {goalNote ? `${goalNote} · ` : ''}
-            {label ? `마지막으로 공부한 날 · ${label}` : `아직 ${verb} 표시를 하지 않았습니다`}
+            {label ? `마지막으로 공부한 날 · ${label}` : `아직 ${verb} 표시를 하지 않았어요`}
             {lastSpeed ? ` · 지난 속도 ${lastSpeed}` : ''}
           </span>
         </span>

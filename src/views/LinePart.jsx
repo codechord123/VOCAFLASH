@@ -60,11 +60,11 @@ function Review({ dueCards, saved, onStart }) {
     return (
       <div className="empty">
         <div className="empty__icon">☆</div>
-        <div className="empty__title">담아 둔 문장이 없습니다</div>
+        <div className="empty__title">담아 둔 문장이 없어요</div>
         <p className="empty__body">
-          읽기 화면에서 마음에 걸리는 줄의 ☆를 누르면 여기 쌓입니다.
+          읽기 화면에서 마음에 걸리는 줄의 ☆를 누르면 여기 쌓여요.
           비포 선라이즈는 인물 대사 한 줄, 나머지 두 편은 자막 한 줄이
-          단위입니다.
+          단위예요.
         </p>
       </div>
     )
@@ -128,7 +128,7 @@ function SavedList({ saved, commit }) {
   return (
     <div className="stack stack--loose">
       <p className="hint" style={{ textAlign: 'left' }}>
-        담은 문장·구문 {saved.length}개. ★를 다시 누르면 뺍니다.
+        담은 문장·구문 {saved.length}개. ★를 다시 누르면 빼요.
       </p>
 
       {groups.map((g) => (

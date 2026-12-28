@@ -71,22 +71,12 @@ export default function ReadPart({
 
   return (
     <div className="stack stack--loose">
-      <header className="stack stack--tight">
-        <h1>읽기</h1>
-        <p className="hint">
-          원문과 번역을 나란히 읽습니다. Before Sunrise에는 구문 정리 ·
-          문법 · 배경지식 · 이해도 확인이 챕터마다 붙어 있습니다.
-        </p>
-      </header>
-
       <section className="stack">
-        <div className="section-title">작품</div>
-
         <WorkCard
           title="Before Sunrise"
           subtitle="1995 · 비포 3부작 1편"
           meta={`${sunriseChapters.length}장 · 해설 ${analyzedCount}장`}
-          detail="구문 정리 · 문법 · 배경지식 · 이해도 확인이 챕터마다 붙어 있습니다."
+          detail="구문 정리 · 문법 · 배경지식 · 이해도 확인이 챕터마다 붙어 있어요."
           onClick={() => setWorkId('before-sunrise')}
           featured
         />
@@ -99,8 +89,8 @@ export default function ReadPart({
             meta={`${w.chapterCount}장 · ${w.lineCount.toLocaleString('ko')}줄`}
             detail={
               (sheetAnalysis[w.id]?.chapterCount ?? 0) > 0
-                ? `구문 정리 · 문법 · 배경지식 · 이해도 확인이 ${w.chapterCount}장 중 ${sheetAnalysis[w.id].chapterCount}장에 붙어 있습니다.`
-                : '원문과 번역을 나란히 읽습니다.'
+                ? `구문 정리 · 문법 · 배경지식 · 이해도 확인이 ${w.chapterCount}장 중 ${sheetAnalysis[w.id].chapterCount}장에 붙어 있어요.`
+                : '원문과 번역을 나란히 읽어요.'
             }
             onClick={() => setWorkId(w.id)}
           />
@@ -120,20 +110,18 @@ function WorkCard({ title, subtitle, meta, detail, onClick, featured }) {
         gap: 'var(--s2)',
         textAlign: 'left',
         cursor: 'pointer',
-        borderColor: featured ? 'var(--accent-border)' : undefined,
-        background: featured ? 'var(--accent-soft)' : undefined,
         font: 'inherit',
         color: 'inherit',
       }}
     >
       <div className="row row--between">
         <h3>{title}</h3>
-        <span className="chip">{meta}</span>
+        <span className={`chip${featured ? ' chip--accent' : ''}`}>{meta}</span>
       </div>
       <p className="hint" style={{ margin: 0 }}>
         {subtitle}
       </p>
-      <p style={{ margin: 0, color: 'var(--text-dim)', fontSize: 14 }}>{detail}</p>
+      <p style={{ margin: 0, color: 'var(--text-dim)', fontSize: 15 }}>{detail}</p>
     </button>
   )
 }

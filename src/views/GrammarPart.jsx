@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dot } from './Icon.jsx'
+import Icon, { Dot } from './Icon.jsx'
 import course from '../data/grammar-course.json'
 import { markRead, readOf, undoRead } from '../lib/reads.js'
 import { ReadMeter, ReadTracker } from './ReadMeter.jsx'
@@ -89,11 +89,8 @@ export default function GrammarPart({ reads, grammar, plan, commit, initialUnitI
   return (
     <div className="stack stack--loose">
       <header className="stack stack--tight">
-        <h1>문법 — 말하기 위한 기본기</h1>
         <p className="hint">
-          유닛 하나가 설명 · 연습 · 말하기 세 화면입니다. 규칙을 읽고, 탭으로 풀고,
-          마지막에 자기 문장을 만들어 말해 봅니다. 예문은 읽고 있는 작품의 대사에서
-          가져왔습니다.
+          규칙을 읽고, 문제를 풀고, 마지막에 내 문장을 만들어 말해 봐요.
         </p>
       </header>
 
@@ -130,12 +127,10 @@ export default function GrammarPart({ reads, grammar, plan, commit, initialUnitI
               window.scrollTo({ top: 0 })
             }}
             style={{
-              padding: 'var(--s3) var(--s4)',
               textAlign: 'left',
               cursor: 'pointer',
               font: 'inherit',
               color: 'inherit',
-              borderColor: p ? 'var(--accent-border)' : undefined,
             }}
           >
             <div className="row row--between">
@@ -175,7 +170,7 @@ function UnitPPP({ unit, read, progress, onMarkRead, onUndoRead, onFinish, onSpe
     <div className="stack stack--loose">
       <div className="row row--between">
         <button className="btn btn--ghost btn--sm" onClick={onBack}>
-          ← 유닛 목록
+          <Icon name="back" size={18} /> 유닛 목록
         </button>
         {progress && (
           <span className="chip chip--accent">
@@ -253,8 +248,8 @@ function Discover({ unit, onNext }) {
         </h4>
         <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
           {right === items.length
-            ? '감이 이미 맞습니다. 설명에서 그 감에 이름을 붙여 봅니다.'
-            : '헷갈린 자리가 바로 이 유닛이 다루는 자리입니다. 설명에서 갈라 봅니다.'}
+            ? '감이 좋아요. 왜 그런지 설명에서 확인해 봐요.'
+            : '헷갈린 것이 바로 이번에 배울 내용이에요.'}
         </p>
         <button className="btn btn--primary btn--block" onClick={onNext}>
           설명으로
@@ -269,9 +264,9 @@ function Discover({ unit, onNext }) {
       <span className="hint">
         먼저 맞혀 보기 {at + 1} / {items.length}
       </span>
-      <div className="section-title">{d.q}</div>
+      <div className="section-title">{d.q.replace(/^먼저 감으로 — /, '')}</div>
       <p style={{ margin: 0 }}>{d.prompt}</p>
-      <div className="quiz__bank">
+      <div className="picks quiz__bank">
         {shuffledChoices(d.options, `${salt}|${d.prompt}`).map((o) => {
           const cls = picked === null ? '' : o === answer ? ' is-right' : o === picked ? ' is-wrong' : ''
           return (
@@ -292,7 +287,7 @@ function Discover({ unit, onNext }) {
       {picked !== null && (
         <div className="stack stack--tight">
           <div className={picked === answer ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {picked === answer ? '감이 맞았습니다' : `이쪽 — ${answer}`}
+            {picked === answer ? '맞았어요' : `답은 ${answer}`}
           </div>
           <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{d.why}</p>
           <button
@@ -321,7 +316,7 @@ function Present({ unit, onNext }) {
 
       <div
         className="panel stack stack--tight"
-        style={{ borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
+        style={{ background: 'var(--accent-soft)' }}
       >
         <div className="section-title">규칙</div>
         <p style={{ margin: 0, fontWeight: 560 }}>{unit.present.rule}</p>
@@ -421,8 +416,8 @@ function Practice({ unit, onDone, onNext }) {
         </div>
         <p className="hint" style={{ margin: 0 }}>
           {score === items.length
-            ? '규칙이 손에 붙었습니다. 이제 직접 만들어 말해 보세요.'
-            : '틀린 자리는 설명 화면에 그대로 있습니다.'}
+            ? '규칙을 잘 쓰고 있어요. 이제 직접 만들어 말해 보세요.'
+            : '틀린 것은 설명 화면에서 다시 볼 수 있어요.'}
         </p>
         <div className="row" style={{ gap: 'var(--s2)' }}>
           {/* 틀린 것을 그 자리에서 다시 잡는 것이 제일 싸게 먹히는 복습이다 */}
@@ -452,7 +447,7 @@ function Practice({ unit, onDone, onNext }) {
   return (
     <div className="panel stack">
       <span className="hint">
-        {at + 1} / {items.length} · {q.q}
+        {at + 1} / {items.length} · {q.q.replace(/^치환 — /, '')}
       </span>
 
       {q.kind === 'choice' ? (
@@ -469,7 +464,7 @@ function Practice({ unit, onDone, onNext }) {
               q.sentence
             )}
           </p>
-          <div className="quiz__bank">
+          <div className="picks quiz__bank">
             {shuffledChoices(q.choices, `${salt}|${at}|${q.sentence}`).map((c) => {
               const state = !checked
                 ? ''
@@ -488,7 +483,7 @@ function Practice({ unit, onDone, onNext }) {
                     grade(c === q.answer)
                   }}
                 >
-                  {c === '-' ? '(아무것도 안 붙임)' : c}
+                  {c === '-' ? '아무것도 안 붙여요' : c}
                 </button>
               )
             })}
@@ -501,7 +496,7 @@ function Practice({ unit, onDone, onNext }) {
       {checked && (
         <div className="stack stack--tight">
           <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {checked.correct ? '맞았습니다' : '다시 보세요'}
+            {checked.correct ? '맞았어요' : '아쉬워요'}
           </div>
           {/* 왜 그 답인지가 이 화면의 본체다. 맞아도 보여준다 —
               찍어서 맞힌 것과 알아서 맞힌 것을 스스로 가를 수 있어야 한다. */}
@@ -609,8 +604,8 @@ function Produce({ unit, onSpeak }) {
         </p>
         <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
           {n('red') > 0
-            ? "'못 했다'는 오답 노트에 들어가 카드로 돌아옵니다."
-            : '자평은 성장 기록의 말하기 추이에 쌓입니다.'}
+            ? "'못 했어요'를 고르면 오답 노트에 담겨요."
+            : '고른 결과는 성장 기록에 쌓여요.'}
         </p>
         <button
           className="btn btn--ghost btn--sm"
@@ -633,7 +628,6 @@ function Produce({ unit, onSpeak }) {
       <ProduceLadder
         key={at}
         task={task}
-        label={`과제 ${at + 1}`}
         onGraded={(grade) => {
           onSpeak?.(task, grade)
           setGrades([...grades, grade])

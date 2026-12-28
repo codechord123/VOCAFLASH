@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Swipe from './Swipe.jsx'
 import { ProduceLadder, TrafficLight } from './Speak.jsx'
 import ListenButton from './Listen.jsx'
+import Icon from './Icon.jsx'
+import { Ask, Next, Picks, Plays, Result, Say, Screen } from './LessonKit.jsx'
 import { canSpeak } from '../lib/tts.js'
-import Icon, { Dot } from './Icon.jsx'
 import grammarCourse from '../data/grammar-course.json'
 import unitQuizData from '../data/curriculum/unit-quiz.json'
 import gateData from '../data/gate-quiz.json'
@@ -14,12 +15,12 @@ import { applyGrade, withProgress } from '../lib/srs.js'
 import { gradedToday } from '../lib/today.js'
 import { cardsFromMidExpressions } from '../lib/deck.js'
 import { addUnitCards } from '../lib/unitCards.js'
-import { DAY_KIND_LABELS, PLAN_DAYS, chapterLabel, completeDay, itemDone, sameDay, unitLabel } from '../lib/plan.js'
-import { REWINDABLE, advanceSession, endSession, pauseSession, remainingSecs, rewindSession } from '../lib/session.js'
+import { PLAN_DAYS, chapterLabel, completeDay, dayMood, dayTitle, itemDone, unitLabel } from '../lib/plan.js'
+import { CHAPTER_WORDS, REWINDABLE, advanceSession, endSession, pauseSession, readSecs, remainingSecs, rewindSession } from '../lib/session.js'
+import { weekStreak } from '../lib/streak.js'
 import { compileDay } from '../lib/compileDay.js'
 import { addMistakeCards, cardsFromGrammarWrong, cardsFromQuizWrong, cardsFromSpeakWrong } from '../lib/mistakes.js'
 import { UNIT_INTERVALS, UNIT_STAGES, applyUnitReview } from '../lib/unitSrs.js'
-import { NIGHT_STOPS, sessionGrade } from '../lib/journey.js'
 import { exprFlip, firstLetters, koToEnClue } from '../lib/clue.js'
 import { candoEvidence } from '../lib/cando.js'
 import { shuffledChoices } from '../lib/choices.js'
@@ -89,7 +90,14 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
   // 남은 시간 어림 — dueCards는 오늘 이미 넘긴 장수를 뺀 나머지다
   const minsLeft = Math.max(1, Math.round(remainingSecs(atoms, idx, { swipeCards: dueCards.length }) / 60))
 
-  function next(opts = {}) {
+  // 이 화면에 머문 시간 — 수업 끝에 '걸린 시간'으로 모은다
+  const openedAt = useRef(Date.now())
+  useEffect(() => {
+    openedAt.current = Date.now()
+  }, [idx])
+
+  function next({ extraSecs = 0, ...opts } = {}) {
+    opts.secs = (Date.now() - openedAt.current) / 1000 + extraSecs
     // 문항을 틀리면 그 문항이 뒤에 다시 줄을 선다. 재도전에서 또 틀려도
     // 다시 줄을 선다 — 맞혀야 하루가 닫힌다.
     const isQuiz =
@@ -100,8 +108,8 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
       if (baseIdx != null) opts = { ...opts, retryIdx: baseIdx }
     }
     // 재도전 회차는 정답률·콤보·오답 카드·유닛 판정에 다시 싣지 않는다 —
-    // 첫 시도의 판정이 이미 실렸다. 틀린 뒤 맞힌 것이 1/2로 잡히면
-    // 정리 화면의 밤의 등급이 실제보다 낮게 나왔다.
+    // 첫 시도의 판정이 이미 실렸다. 틀린 뒤 맞힌 것까지 세면 정답률이
+    // 실제보다 낮게 나온다.
     if (atom.retry) opts = { ...opts, correct: null, wrongRef: null, reviewUnit: null }
     commit((s) => advanceSession(s, opts))
     window.scrollTo({ top: 0 })
@@ -230,45 +238,31 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
   }
 
   return (
-    <div className="stack stack--loose">
-      <header className="stack stack--tight">
-        <div className="row row--between" style={{ flexWrap: 'nowrap' }}>
-          <span className="hint" style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-            {today.day}일차 · {idx + 1}/{atoms.length}
-            {/* 틀린 문항이 뒤에 줄을 서면 전체 수가 늘어난다 — 왜 늘었는지 보여 준다 */}
-            {(session?.retries?.length ?? 0) > 0 && ` · 다시 ${session.retries.length}`}
-            {' · '}
-            <span style={{ whiteSpace: 'nowrap' }}>약 {minsLeft}분 남음</span>
-          </span>
-          <div className="row" style={{ gap: 'var(--s1)', flexWrap: 'nowrap', flexShrink: 0 }}>
-            {canRewind && (
-              <button
-                className="btn btn--ghost btn--sm"
-                onClick={() => {
-                  commit((s) => rewindSession(s))
-                  window.scrollTo({ top: 0 })
-                }}
-                title="앞 화면 다시 보기"
-              >
-                ← 이전
-              </button>
-            )}
-            <button
-              className="btn btn--ghost btn--sm"
-              onClick={() => commit((s) => pauseSession(s))}
-              title="진행은 저장됩니다"
-            >
-              잠시 멈춤
-            </button>
-          </div>
-        </div>
-        {/* 진행바 위를 걷는 사람 — 비엔나의 밤을 한 원자씩 걸어간다 */}
-        <div className="progress progress--walk">
+    <div className="lesson">
+      <header className="lesson__top">
+        <button
+          className="iconbtn iconbtn--start"
+          onClick={() => commit((s) => pauseSession(s))}
+          aria-label="나가기 — 하던 자리는 저장돼요"
+        >
+          <Icon name="close" size={25} />
+        </button>
+        <div className="progress" role="progressbar" aria-label="수업 진행" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
           <div className="progress__bar" style={{ width: `${progress}%` }} />
-          <span className="progress__walker" style={{ left: `calc(${progress}% - 9px)` }}>
-            <Icon name={progress >= 100 ? 'sunrise' : 'walker'} size={16} />
-          </span>
         </div>
+        <span className="lesson__left" aria-label={`약 ${minsLeft}분 남음`}>{minsLeft}분</span>
+        {canRewind && (
+          <button
+            className="iconbtn iconbtn--end"
+            onClick={() => {
+              commit((s) => rewindSession(s))
+              window.scrollTo({ top: 0 })
+            }}
+            aria-label="이전 화면"
+          >
+            <Icon name="undo" size={22} />
+          </button>
+        )}
       </header>
 
       <Atom
@@ -290,9 +284,10 @@ export default function SessionRunner({ state, cards = [], dueCards, settings, c
 }
 
 function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext, onGrade, onFinish, session }) {
+  const combo = session?.combo ?? 0
   switch (atom.type) {
     case 'scene-open':
-      return <SceneOpen atom={atom} today={today} onNext={onNext} />
+      return <SceneOpen atom={atom} onNext={onNext} />
     case 'expr':
       return <ExprAtom atom={atom} progress={state.progress} onGrade={onGrade} onNext={onNext} />
     case 'warmup':
@@ -300,13 +295,34 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'review-head':
       return <ReviewHead review={atom.review} unitSrs={state.plan?.unitSrs} onNext={onNext} />
     case 'test-head':
-      return <TestHead atom={atom} onNext={onNext} />
+      return (
+        <Head name="관문 시험" title={`${atom.count}문제를 풀어 볼게요`} button="시험 시작하기" onNext={onNext}>
+          지금까지 배운 것이 섞여 나와요. 어느 문법을 써야 하는지 고르는 것까지가 시험이라, 힌트는 없어요.
+          틀린 것은 오답 노트에 담아 둘게요.
+        </Head>
+      )
     case 'fluency-head':
-      return <FluencyHead today={today} onNext={onNext} />
+      return (
+        <Head name="빠르게 쓰는 날" title="오늘은 새로 배우는 게 없어요" onNext={onNext}>
+          아는 것을 빠르고 매끄럽게 만드는 날이에요. 듣고 따라 말한 다음, 이미 읽은{' '}
+          {chapterLabel(today.chapter)}장을 사전 없이 다시 읽어요.
+        </Head>
+      )
     case 'produce-head':
-      return <ProduceHead onNext={onNext} />
+      return (
+        <Head name="말하기" title="오늘은 입으로 꺼내는 날이에요" onNext={onNext}>
+          열흘 동안 배운 것을 말로 해 볼게요. 답을 보기 전에 꼭 소리 내어 말해 보세요. 보고 나서 말하면
+          연습이 안 돼요.
+        </Head>
+      )
     case 'milestone-head':
-      return <MilestoneHead atom={atom} onNext={onNext} />
+      return (
+        <Head name="열흘 마무리" title="지난 열흘을 정리할게요" onNext={onNext}>
+          틀렸던 것을 다시 풀고, 아직 덜 익은 것을 다져요.
+          {atom.weakIds.length > 0 && <> 오늘 다질 것은 {atom.weakIds.map(shortUnit).join(', ')}이에요.</>}
+          {atom.respeak > 0 && <> 말하다 막힌 문장 {atom.respeak}개도 다시 꺼내요.</>}
+        </Head>
+      )
     case 'anchor':
       return <Anchor anchor={atom.anchor} onNext={onNext} />
     case 'rule':
@@ -318,18 +334,26 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'example':
       return <Example example={atom.example} onNext={onNext} />
     case 'quiz-choice':
-      if (atom.fill) return <QuizFill atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
-      return <QuizChoice atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
+      if (atom.fill) return <QuizFill atom={atom} day={today.day} combo={combo} onNext={onNext} />
+      return <QuizChoice atom={atom} day={today.day} combo={combo} onNext={onNext} />
     case 'quiz-spot':
-      return <SpotQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
+      return <SpotQuiz atom={atom} combo={combo} onNext={onNext} />
     case 'quiz-listen':
-      return <ListenQuiz atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
+      return <ListenQuiz atom={atom} combo={combo} onNext={onNext} />
     case 'quiz-dictation':
-      return <Dictation atom={atom} day={today.day} combo={session?.combo ?? 0} onNext={onNext} />
+      return <Dictation atom={atom} day={today.day} combo={combo} onNext={onNext} />
     case 'quiz-order':
-      return <QuizOrder atom={atom} combo={session?.combo ?? 0} onNext={onNext} />
+      return <QuizOrder atom={atom} combo={combo} onNext={onNext} />
     case 'produce':
-      return <Produce task={atom.task} onNext={onNext} />
+      return (
+        <ProduceLadder
+          task={atom.task}
+          Frame={Screen}
+          onGraded={(grade) =>
+            onNext({ speak: { kind: 'produce', en: atom.task.model, ko: atom.task.ko ?? atom.task.situation, grade } })
+          }
+        />
+      )
     case 'recite':
       return <Recite anchor={atom.anchor} title={atom.title} onNext={onNext} />
     case 'shadow':
@@ -341,42 +365,46 @@ function Atom({ atom, today, state, dueCards, settings, commit, onGuide, onNext,
     case 'cando':
       return <CandoCheck atom={atom} state={state} commit={commit} onNext={onNext} />
     case 'recap':
-      return <Recap today={today} session={session} unitSrs={state.plan?.unitSrs} onFinish={onFinish} />
+      return <Recap today={today} state={state} session={session} onFinish={onFinish} />
     default:
       return null
   }
 }
 
-/** 콜드 오픈 — 오늘 챕터의 대사 한 줄. 수업의 첫 화면은 영화다. */
-function SceneOpen({ atom, today, onNext }) {
-  const { scene } = atom
-  const stop = NIGHT_STOPS.find((s) => s.cycle === today.cycle)
+/** '문법 5 · 제목'에서 앞부분만 — 꼬리표는 짧아야 한다. */
+const shortUnit = (id) => unitLabel(id).split(' · ')[0]
+
+const sourceLine = (x) =>
+  ['Before Sunrise', x.chapter && `${chapterLabel(x.chapter)}장`, x.speaker].filter(Boolean).join(' · ')
+
+/** 안내 화면 — 이제 무엇을 왜 하는지. */
+function Head({ name, title, button = '시작하기', children, onNext }) {
   return (
-    <div className="stack">
-      <div className="scene">
-        <div className="scene__meta">
-          Day {today.day} · {stop ? stop.place : `${chapterLabel(atom.chapter)}장`}
-        </div>
-        <p className="scene__line">“{scene.en}”</p>
-        <div className="scene__ko">{scene.ko}</div>
-        {scene.speaker && <div className="scene__speaker">— {scene.speaker}</div>}
-        <div className="row" style={{ justifyContent: 'center' }}>
-          <ListenButton text={scene.en} label="대사 듣기" />
-        </div>
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>
-        오늘의 밤을 시작
-      </button>
-    </div>
+    <Screen name={name} chip={name} foot={<Next onClick={() => onNext()}>{button}</Next>}>
+      <Ask>{title}</Ask>
+      <p className="say__ko">{children}</p>
+    </Screen>
+  )
+}
+
+/** 첫 화면 — 오늘 읽을 장의 대사 한 줄. 수업은 영화에서 시작한다. */
+function SceneOpen({ atom, onNext }) {
+  const { scene } = atom
+  return (
+    <Screen name="오늘의 장면" chip="오늘의 장면" foot={<Next onClick={() => onNext()}>시작하기</Next>}>
+      <p className="ask__src">{sourceLine({ chapter: atom.chapter, speaker: scene.speaker })}</p>
+      <Say en={scene.en} />
+      <p className="say__ko">{scene.ko}</p>
+      <Plays text={scene.en} />
+    </Screen>
   )
 }
 
 /**
  * 오늘의 영화 표현 — 하루 5개를 새로 들인다.
- * 상황을 보고 뜻을 먼저 떠올린 뒤 펼친다(인출 먼저). 알았음/몰랐음이
- * 그대로 SRS 첫 판정이 되어, 몰랐던 것은 내일, 알았던 것은 사흘 뒤
- * 단어 복습에 돌아온다. 처음 보는 것을 몰랐다고 틀린 것은 아니라
- * 정답률·콤보에는 넣지 않는다.
+ * 상황을 보고 뜻을 먼저 떠올린 뒤 펼친다(인출 먼저). 고른 것이 그대로
+ * 첫 복습 판정이 되어 단어 복습에 돌아온다. 처음 보는 것을 몰랐다고
+ * 틀린 것은 아니라 정답률·연속 정답에는 넣지 않는다.
  */
 function ExprAtom({ atom, progress, onGrade, onNext }) {
   const { expr, n, of } = atom
@@ -387,260 +415,133 @@ function ExprAtom({ atom, progress, onGrade, onNext }) {
     // 이 원자에 들어선 순간의 진행으로 고정한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expr])
-  const seen = (card.reviewCount ?? 0) > 0
-  // 익숙해진 표현(박스 3 이상)은 뜻을 먼저 보이고 영어를 꺼내게 한다
+  // 익숙해진 표현(상자 3 이상)은 뜻을 먼저 보이고 영어를 꺼내게 한다
   const flip = exprFlip(card)
+  const grade = (g) => {
+    onGrade(card, g, 'session-expr')
+    onNext()
+  }
   return (
-    <div className="stack">
-      <div className="section-title">
-        오늘의 영화 표현 {n}/{of} · {expr.genre}
-        {flip && ' · 뜻 보고 말하기'}
-      </div>
-      <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
-        {flip ? (
-          <>
-            <p className="read" style={{ margin: 0, fontSize: 20 }}>{expr.meaning}</p>
-            {!open && (
-              <p className="hint" style={{ fontFamily: 'var(--font-read)', letterSpacing: '0.05em', margin: 0 }}>
-                {flip.clue}
-              </p>
-            )}
-          </>
+    <Screen
+      name={flip ? '영화 표현 — 뜻 보고 말하기' : '영화 표현'}
+      chip={`영화 표현 ${n}/${of}`}
+      foot={
+        open ? (
+          <div className="two">
+            <button className="btn btn--block" onClick={() => grade('AGAIN')}>몰랐어요</button>
+            <button className="btn btn--primary btn--block" onClick={() => grade('GOOD')}>알았어요</button>
+          </div>
         ) : (
-          <>
-            <p className="read" style={{ margin: 0, fontSize: 22 }}>{expr.phrase}</p>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <ListenButton text={expr.phrase} compact />
-            </div>
-          </>
-        )}
-        {expr.situation && <p className="hint" style={{ margin: 0 }}>{expr.situation}</p>}
-        {open && (
-          <>
-            <div className="flashcard__divider" />
-            {flip ? (
-              <div className="row" style={{ justifyContent: 'center', gap: 'var(--s2)' }}>
-                <div className="read" style={{ fontSize: 20, color: 'var(--accent-text)' }}>{expr.phrase}</div>
-                <ListenButton text={expr.phrase} compact autoPlay />
-              </div>
-            ) : (
-              <div className="read" style={{ fontSize: 18, color: 'var(--accent-text)' }}>{expr.meaning}</div>
-            )}
-            {expr.example && (
-              <div className="row" style={{ gap: 'var(--s2)', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-                <p className="read" style={{ margin: 0, fontSize: 15, textAlign: 'left', flex: 1 }}>{expr.example}</p>
-                <ListenButton text={expr.example} compact />
-              </div>
-            )}
-            {expr.translation && <div className="ko" style={{ textAlign: 'left' }}>{expr.translation}</div>}
-          </>
-        )}
-      </div>
-      {seen && !open && (
-        <p className="hint" style={{ margin: 0 }}>이미 넘겨 본 표현 — 판정은 복습 일정에 반영됩니다</p>
-      )}
-      {open ? (
-        <div className="grade-row">
-          <button className="btn grade-row__again" onClick={() => { onGrade(card, 'AGAIN', 'session-expr'); onNext() }}>
-            몰랐음
-          </button>
-          <button className="btn grade-row__good" onClick={() => { onGrade(card, 'GOOD', 'session-expr'); onNext() }}>
-            알았음
-          </button>
-        </div>
+          <Next onClick={() => setOpen(true)}>{flip ? '말해 봤어요 — 표현 보기' : '뜻 보기'}</Next>
+        )
+      }
+    >
+      {flip && !open ? (
+        <>
+          <Ask>{expr.meaning}</Ask>
+          <p className="clue">{flip.clue}</p>
+        </>
       ) : (
-        <button className="btn btn--primary btn--block" onClick={() => setOpen(true)}>
-          {flip ? '소리 내어 말해 봤어요 — 펼치기' : '뜻을 떠올렸어요 — 펼치기'}
-        </button>
+        <Say en={expr.phrase} />
       )}
-    </div>
+      {open && <p className="ask ask--mid">{expr.meaning}</p>}
+      {expr.situation && <p className="ask__sub">{expr.situation}</p>}
+      {(!flip || open) && <Plays text={expr.phrase} autoPlay={Boolean(flip && open)} slow={false} />}
+      {open && expr.example && (
+        <div className="box wide" style={{ display: 'flex', gap: 'var(--s2)', alignItems: 'flex-start' }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b lang="en" style={{ fontWeight: 600 }}>{expr.example}</b>
+            {expr.translation && <span style={{ display: 'block', marginTop: 4 }}>{expr.translation}</span>}
+          </span>
+          <ListenButton text={expr.example} compact />
+        </div>
+      )}
+    </Screen>
   )
 }
 
-/** 오답 되잡기 — 어제 틀린 것을 오늘의 첫 화면에서 다시 만난다. */
+/** 오답 되잡기 — 어제 틀린 것을 오늘의 첫머리에서 다시 만난다. */
 function Warmup({ card, onGrade, onNext }) {
   const [open, setOpen] = useState(false)
+  const clue = koToEnClue(card)
+  const grade = (g) => {
+    onGrade(card, g)
+    onNext()
+  }
   return (
-    <div className="stack">
-      <div className="section-title">오답 되잡기</div>
-      <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
-        <p className="read" style={{ margin: 0, fontSize: 20 }}>{card.front}</p>
-        {/* 한→영 문장 카드는 뼈대 힌트로 단서 회상을 시킨다 */}
-        {!open && koToEnClue(card) && (
-          <p className="hint" style={{ fontFamily: 'var(--font-read)', letterSpacing: '0.05em', margin: 0 }}>
-            {koToEnClue(card)}
-          </p>
-        )}
-        {open && (
-          <>
-            <div className="flashcard__divider" />
-            <div className="read" style={{ fontSize: 18 }}>{card.back?.meaningKo}</div>
-            {card.back?.nuance && (
-              <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{card.back.nuance}</p>
-            )}
-          </>
-        )}
-      </div>
-      {open ? (
-        <div className="grade-row">
-          <button
-            className="btn grade-row__again"
-            onClick={() => { onGrade(card, 'AGAIN'); onNext() }}
-          >
-            아직 헷갈림
-          </button>
-          <button
-            className="btn grade-row__good"
-            onClick={() => { onGrade(card, 'GOOD'); onNext() }}
-          >
-            이제 알겠음
-          </button>
-        </div>
-      ) : (
-        <button className="btn btn--primary btn--block" onClick={() => setOpen(true)}>
-          생각했어요 — 답 보기
-        </button>
+    <Screen
+      name="틀렸던 것 다시"
+      chip="틀렸던 것 다시"
+      foot={
+        open ? (
+          <div className="two">
+            <button className="btn btn--block" onClick={() => grade('AGAIN')}>아직 헷갈려요</button>
+            <button className="btn btn--primary btn--block" onClick={() => grade('GOOD')}>이제 알아요</button>
+          </div>
+        ) : (
+          <Next onClick={() => setOpen(true)}>답 보기</Next>
+        )
+      }
+    >
+      <Ask>{card.front}</Ask>
+      {/* 한→영 문장 카드는 뼈대 힌트로 단서 회상을 시킨다 */}
+      {!open && clue && <p className="clue">{clue}</p>}
+      {!open && <p className="ask__sub">답을 먼저 떠올려 보세요</p>}
+      {open && (
+        <>
+          <p className="say say--mid"><mark>{card.back?.meaningKo}</mark></p>
+          {card.back?.nuance && <div className="box wide">{card.back.nuance}</div>}
+        </>
       )}
-    </div>
+    </Screen>
   )
 }
 
-/** 누적 복습 안내 — 어떤 유닛이 왜 돌아왔는지 한 장으로 보여 준다. */
+/** 누적 복습 안내 — 어떤 유닛이 왜 돌아왔는지. */
 function ReviewHead({ review, unitSrs, onNext }) {
   return (
-    <div className="stack">
-      <div className="section-title">돌아온 유닛</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          끝낸 유닛은 사라지지 않고 간격을 두고 돌아옵니다. 오늘 문항을{' '}
-          <b>전부 맞히면</b> 다음 등판이 멀어지고, 틀리면 내일 바로 다시 만납니다.
-        </p>
-        {review.map((r) => {
-          const s = unitSrs?.[r.unitId]
-          return (
-            <div className="row" key={r.unitId} style={{ gap: 'var(--s2)' }}>
-              <span className="chip chip--accent">{UNIT_STAGES[s?.srs ?? 2]}</span>
-              <span>{unitLabel(r.unitId)} — {r.items.length}문항</span>
-            </div>
-          )
-        })}
+    <Screen name="돌아온 유닛" chip="복습" foot={<Next onClick={() => onNext()}>시작하기</Next>}>
+      <Ask>전에 배운 것이 돌아왔어요</Ask>
+      <p className="say__ko">다 맞히면 다음에는 더 나중에 만나고, 틀리면 내일 다시 나와요.</p>
+      <div className="boxes wide">
+        {review.map((r) => (
+          <div className="line-box" key={r.unitId}>
+            <span>{unitLabel(r.unitId)}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>{r.items.length}문제 · {UNIT_STAGES[unitSrs?.[r.unitId]?.srs ?? 2]}</span>
+          </div>
+        ))}
       </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>시작</button>
-    </div>
-  )
-}
-
-/** 관문 시험 안내 — 범위와 규칙을 밝히고 시작한다. */
-function TestHead({ atom, onNext }) {
-  return (
-    <div className="stack">
-      <div className="section-title">관문 시험 — {atom.cycle}사이클</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          지금까지 배운 전 범위에서 <b>{atom.count}문항</b>이 섞여 나옵니다.
-          어느 유닛의 문제인지 미리 알려 주지 않습니다 — 어떤 문법을 쓸지
-          고르는 일 자체가 훈련입니다.
-        </p>
-        <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-          결과는 유닛별 복습 간격에 반영됩니다. 틀린 것은 오답 카드로 돌아옵니다.
-        </p>
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>시험 시작</button>
-    </div>
-  )
-}
-
-/** 유창성 날 안내 — 새것 없음이 핵심이다. */
-function FluencyHead({ today, onNext }) {
-  return (
-    <div className="stack">
-      <div className="section-title">유창성 날</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          오늘은 새것이 없습니다. 아는 것을 <b>빠르고 매끄럽게</b> 만드는
-          날입니다 — 앵커 암송을 하고, 이미 읽은 {chapterLabel(today.chapter)}장을
-          사전 없이 속도를 올려 다시 읽습니다.
-        </p>
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>시작</button>
-    </div>
-  )
-}
-
-function ProduceHead({ onNext }) {
-  return (
-    <div className="stack">
-      <div className="section-title">말하기 날</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          이번 사이클에서 배운 것을 <b>입으로</b> 꺼내는 날입니다. 화면을
-          보기 전에 반드시 소리 내어 말해 보세요 — 답을 보고 나서 말하는
-          것은 연습이 아닙니다.
-        </p>
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>시작</button>
-    </div>
-  )
-}
-
-function MilestoneHead({ atom, onNext }) {
-  return (
-    <div className="stack">
-      <div className="section-title">{atom.cycle}사이클 마무리</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          사이클의 마지막 날 — 틀린 것을 되잡고, 아직 새싹으로 남은 유닛을
-          다집니다. 마지막에는 오늘 챕터를 퀴즈까지 깊게 읽습니다.
-        </p>
-        {atom.weakIds.length > 0 && (
-          <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-            오늘 다지는 유닛: {atom.weakIds.map((id) => unitLabel(id)).join(' · ')}
-          </p>
-        )}
-        {atom.respeak > 0 && (
-          <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-            이번 사이클에 말하다 막힌 문장 {atom.respeak}개를 다시 꺼냅니다.
-          </p>
-        )}
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>시작</button>
-    </div>
+    </Screen>
   )
 }
 
 function Anchor({ anchor, onNext }) {
   return (
-    <div className="stack">
-      <div className="section-title">앵커 장면</div>
-      <div className="panel stack stack--tight">
-        <p className="read" style={{ margin: 0, fontSize: 20 }}>{anchor.en}</p>
-        <div className="ko">{anchor.ko}</div>
-        <div><ListenButton text={anchor.en} /></div>
-        {anchor.sceneNote && (
-          <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{anchor.sceneNote}</p>
-        )}
-        {anchor.speaker && (
-          <span className="chip">{anchor.speaker}{anchor.chapter ? ` · Ch ${anchor.chapter}` : ''}</span>
-        )}
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-    </div>
+    <Screen name="오늘의 대사" foot={<Next onClick={() => onNext()} />}>
+      <p className="ask__src">{sourceLine(anchor)}</p>
+      <Say en={anchor.en} />
+      <p className="say__ko">{anchor.ko}</p>
+      <Plays text={anchor.en} />
+      {anchor.sceneNote && (
+        <div className="box wide"><span className="box__title">어떤 장면이냐면</span>{anchor.sceneNote}</div>
+      )}
+    </Screen>
   )
 }
 
 function Rule({ atom, onNext }) {
+  const chip = atom.trap ? '주의할 점' : atom.accent ? '핵심 규칙' : '새로 배우기'
   return (
-    <div className="stack">
-      <div
-        className="panel stack stack--tight"
-        style={atom.accent ? { borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' } : undefined}
-      >
-        <div className="section-title">{atom.trap ? '⚠ 함정' : atom.title}</div>
-        {atom.trap && <h4 style={{ margin: 0 }}>{atom.title}</h4>}
-        <p style={{ margin: 0 }}>{atom.body}</p>
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-    </div>
+    <Screen name={atom.trap ? '주의할 점' : atom.title} chip={chip} foot={<Next onClick={() => onNext()} />}>
+      {atom.accent ? (
+        <Ask>{atom.body}</Ask>
+      ) : (
+        <>
+          <Ask>{atom.title}</Ask>
+          <p className="say__ko">{atom.body}</p>
+        </>
+      )}
+    </Screen>
   )
 }
 
@@ -651,75 +552,81 @@ function Rule({ atom, onNext }) {
 function Recall({ atom, onNext }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="stack">
-      <div className="section-title">어제 규칙 떠올리기</div>
-      <div className="panel stack stack--tight">
-        <h3 style={{ margin: 0 }}>{atom.title}</h3>
-        <p className="hint" style={{ margin: 0, textAlign: 'left' }}>{atom.goal}</p>
-        {!open && (
-          <p style={{ margin: 0 }}>
-            펼치기 전에 — 둘을 <b>어떻게 갈라 쓰는지</b> 한 문장으로 소리 내어 말해 보세요.
-            예문 하나까지 떠올리면 더 좋습니다.
-          </p>
-        )}
-      </div>
+    <Screen
+      name="어제 규칙 떠올리기"
+      chip="어제 배운 것"
+      foot={open ? <Next onClick={() => onNext()}>이제 써먹기</Next> : <Next onClick={() => setOpen(true)}>떠올려 봤어요</Next>}
+    >
+      <Ask>{atom.title}</Ask>
+      {!open && (
+        <p className="say__ko">
+          {atom.goal}. 둘을 어떻게 갈라 쓰는지 한 문장으로 소리 내어 말해 보세요. 예문까지 떠올리면 더 좋아요.
+        </p>
+      )}
       {open && (
-        <>
-          <div
-            className="panel stack stack--tight"
-            style={{ borderColor: 'var(--accent-border)', background: 'var(--accent-soft)' }}
-          >
-            <div className="section-title" style={{ margin: 0 }}>규칙</div>
-            <p style={{ margin: 0 }}>{atom.rule}</p>
-          </div>
-          {(atom.points ?? []).map((p, i) => (
-            <div className="panel" key={i} style={{ padding: 'var(--s3) var(--s4)' }}>{p}</div>
-          ))}
-        </>
+        <div className="boxes wide">
+          <div className="box box--accent"><span className="box__title">규칙</span>{atom.rule}</div>
+          {(atom.points ?? []).map((p, i) => <PointBox key={i} text={p} />)}
+        </div>
       )}
-      {open ? (
-        <button className="btn btn--primary btn--block" onClick={() => onNext()}>
-          맞춰 봤어요 — 오늘은 써먹기
-        </button>
-      ) : (
-        <button className="btn btn--primary btn--block" onClick={() => setOpen(true)}>
-          떠올려 봤어요 — 펼치기
-        </button>
-      )}
+    </Screen>
+  )
+}
+
+/** 'I work here. — 늘 하는 일' 꼴이면 문장과 설명을 나눠 보인다. */
+function PointBox({ text }) {
+  const at = text.indexOf(' — ')
+  if (at < 0) return <div className="box">{text}</div>
+  return (
+    <div className="box">
+      <span className="box__title" style={{ fontSize: 17, fontWeight: 600 }}>{text.slice(0, at)}</span>
+      {text.slice(at + 3)}
     </div>
   )
 }
 
 function Points({ points, onNext }) {
   return (
-    <div className="stack">
-      <div className="section-title">갈라 보기</div>
-      {points.map((p, i) => (
-        <div className="panel" key={i} style={{ padding: 'var(--s3) var(--s4)' }}>{p}</div>
-      ))}
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-    </div>
+    <Screen name="나란히 보기" chip="나란히 보기" foot={<Next onClick={() => onNext()} />}>
+      <Ask>이렇게 갈라 써요</Ask>
+      <div className="boxes wide">{points.map((p, i) => <PointBox key={i} text={p} />)}</div>
+    </Screen>
   )
 }
 
 function Example({ example, onNext }) {
   return (
-    <div className="stack">
-      <div className="section-title">실제로 쓰인 자리</div>
-      <div className="panel stack stack--tight">
-        <p className="read" style={{ margin: 0, fontSize: 18 }}>{example.en}</p>
-        <div className="ko">{example.ko}</div>
-        <div><ListenButton text={example.en} /></div>
-        <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{example.note}</p>
-        {example.from && <span className="chip">{example.from}</span>}
-      </div>
-      <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-    </div>
+    <Screen name="예문" foot={<Next onClick={() => onNext()} />}>
+      <p className="ask__src">{example.from ?? '예문'}</p>
+      <Say en={example.en} note={example.note} />
+      <p className="say__ko">{example.ko}</p>
+      <Plays text={example.en} />
+      {example.note && <div className="box wide"><span className="box__title">왜 이렇게 말할까요?</span>{example.note}</div>}
+    </Screen>
   )
 }
 
+/** 문법·구문 문항의 오답 참조 — 정리에서 카드로 만든다. */
+function wrongRefOf(atom, q) {
+  if (atom.source === 'grammar') {
+    return {
+      source: 'grammar',
+      unitId: atom.unit.id,
+      // 틀린 곳 찾기는 원래 빈칸 문항을 카드로 만든다
+      qIndex: atom.unit.practice.indexOf(atom.orig ?? q),
+      gateId: q.id ?? null, // 관문 문항은 연습 목록 밖에 있다
+    }
+  }
+  return atom.source === 'syntax' ? { source: 'syntax', quizId: q.quizId } : null // 먼저 맞혀 보기는 카드가 되지 않는다
+}
+
+// 꼬리표 앞의 '치환 — '은 문제를 만드는 사람의 말이라 뺀다
+const tagOf = (label) => label.replace(/^치환 — /, '')
+// 시험에서는 어느 유닛의 문항인지 꼬리표를 달지 않는다
+const reviewChip = (atom) => (atom.reviewUnit && !atom.blind ? `복습 · ${shortUnit(atom.reviewUnit)}` : null)
+
 /**
- * 틀린 곳 찾기 — 문장 속 틀린 낱말을 누르거나, 없으면 '틀린 곳 없음'.
+ * 틀린 곳 찾기 — 문장 속 틀린 낱말을 누르거나, 없으면 '틀린 곳 없어요'.
  * 어디가 틀렸는지까지 짚어야 맞는다. 답한 뒤에 고친 문장과 이 문항의
  * 꼬리표(상황·규칙 이름)를 보여 준다 — 먼저 보이면 답을 알려 주는 셈이다.
  */
@@ -728,78 +635,45 @@ function SpotQuiz({ atom, combo = 0, onNext }) {
   const [picked, setPicked] = useState(null) // 낱말 번호 | 'none'
   const done = picked !== null
   const correct = done && (q.isRight ? picked === 'none' : picked !== 'none' && q.span.includes(picked))
-  const wrongRef = {
-    source: 'grammar',
-    unitId: atom.unit.id,
-    qIndex: atom.unit.practice.indexOf(atom.orig),
-    gateId: null,
-  }
   const fixedWords = q.fixed.split(' ')
   return (
-    <div className="stack">
-      {atom.retry ? (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
-      ) : (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>틀린 곳 찾기</span>
-      )}
-      <div className="section-title">틀린 낱말이 있으면 누르세요</div>
-      <div className="panel">
-        <p className="read spot__line" style={{ margin: 0 }}>
-          {q.tokens.map((t, i) => {
-            const cls = !done
-              ? ''
-              : q.span.includes(i)
-                ? ' is-wrong-word'
-                : picked === i
-                  ? ' is-picked-miss'
-                  : ''
-            return (
-              <button
-                key={i}
-                className={`spot__word${cls}`}
-                disabled={done}
-                onClick={() => setPicked(i)}
-              >
-                {t}
-              </button>
-            )
-          })}
-        </p>
-      </div>
-      {!done && (
-        <button className="btn btn--block" onClick={() => setPicked('none')}>
-          틀린 곳 없음
-        </button>
-      )}
-      {done && (
-        <div className="stack stack--tight">
-          <div className={correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {correct ? (q.isRight ? '맞습니다 — 틀린 곳 없는 문장' : '맞습니다 — 거기가 틀렸습니다') : q.isRight ? '이 문장은 맞는 문장입니다' : '틀린 곳은 표시한 자리입니다'}
-            <ComboTag combo={combo} correct={correct} />
-          </div>
-          {!q.isRight && (
-            <p className="read" style={{ margin: 0, fontSize: 16 }}>
-              {fixedWords.map((w, i) => (
-                <span key={i}>
-                  {i > 0 && ' '}
-                  {q.fixedSpan.includes(i) ? <b className="spot__fix">{w}</b> : w}
-                </span>
-              ))}
-            </p>
-          )}
-          <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-            {q.label && <b>{q.label.replace(/^치환 — /, '')} · </b>}
-            {q.why}
-          </p>
-          <button
-            className="btn btn--primary btn--block"
-            onClick={() => onNext({ correct, wrongRef: correct ? null : wrongRef })}
+    <Screen
+      name="틀린 곳 찾기"
+      chip="틀린 곳 찾기"
+      retry={atom.retry}
+      result={done}
+      foot={
+        !done ? (
+          <button className="btn btn--block" onClick={() => setPicked('none')}>틀린 곳 없어요</button>
+        ) : (
+          <Result
+            correct={correct}
+            combo={combo}
+            title={correct ? undefined : q.isRight ? '맞는 문장이었어요' : '틀린 곳은 여기예요'}
+            onNext={() => onNext({ correct, wrongRef: correct ? null : { source: 'grammar', unitId: atom.unit.id, qIndex: atom.unit.practice.indexOf(atom.orig), gateId: null } })}
           >
-            다음
-          </button>
-        </div>
-      )}
-    </div>
+            {!q.isRight && (
+              <p className="say say--mid" lang="en">
+                {fixedWords.map((w, i) => (
+                  <span key={i}>{i > 0 && ' '}{q.fixedSpan.includes(i) ? <mark className="spot__fix">{w}</mark> : w}</span>
+                ))}
+              </p>
+            )}
+            <p>{q.label && <b>{tagOf(q.label)} · </b>}{q.why}</p>
+          </Result>
+        )
+      }
+    >
+      <p className="ask__sub">틀린 낱말이 있으면 눌러 보세요</p>
+      <p className="read spot__line" lang="en">
+        {q.tokens.map((t, i) => {
+          const cls = !done ? '' : q.span.includes(i) ? ' is-wrong-word' : picked === i ? ' is-picked-miss' : ''
+          return (
+            <button key={i} className={`spot__word${cls}`} disabled={done} onClick={() => setPicked(i)}>{t}</button>
+          )
+        })}
+      </p>
+    </Screen>
   )
 }
 
@@ -812,41 +686,52 @@ function ListenQuiz({ atom, combo = 0, onNext }) {
   const [picked, setPicked] = useState(null)
   const correct = picked !== null && picked === q.answer
   return (
-    <div className="stack">
-      {atom.retry && (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
+    <Screen
+      name="듣고 고르기"
+      chip="듣고 고르기"
+      retry={atom.retry}
+      result={picked !== null}
+      foot={
+        <>
+          <Picks choices={q.choices} answer={q.answer} picked={picked} onPick={setPicked} lang="en" />
+          {picked !== null && (
+            <Result correct={correct} combo={combo} onNext={() => onNext({ correct })}>
+              {q.ko && <p>{q.ko}</p>}
+            </Result>
+          )}
+        </>
+      }
+    >
+      <Ask>어떤 문장이 들리나요?</Ask>
+      <Plays text={q.en} autoPlay label="다시 듣기" />
+    </Screen>
+  )
+}
+
+/** 눌러서 채우는 자리 — 누른 순서대로 쌓이고, 다시 누르면 빠진다. */
+function Slot({ words, onRemove, checked, empty }) {
+  const cls = checked ? (checked.correct ? 'is-right' : 'is-wrong') : 'is-picked'
+  return (
+    <div className="quiz__slot">
+      {words.length === 0 ? (
+        <span className="hint">{empty}</span>
+      ) : (
+        words.map((w, i) => (
+          <button key={`${w}-${i}`} className={`quiz__piece ${cls}`} disabled={Boolean(checked)} onClick={() => onRemove(i)}>{w}</button>
+        ))
       )}
-      <div className="section-title">듣고 고르기</div>
-      <div className="panel stack stack--tight" style={{ alignItems: 'center', textAlign: 'center' }}>
-        <p className="hint" style={{ margin: 0 }}>들리는 문장을 고르세요</p>
-        <ListenButton text={q.en} autoPlay label="다시 듣기" />
-      </div>
-      <div className="stack stack--tight">
-        {q.choices.map((c) => {
-          const cls = picked === null ? '' : c === q.answer ? ' is-right' : c === picked ? ' is-wrong' : ''
-          return (
-            <button
-              key={c}
-              className={`quiz__piece quiz__piece--line${cls}`}
-              disabled={picked !== null}
-              onClick={() => setPicked(c)}
-            >
-              {c}
-            </button>
-          )
-        })}
-      </div>
-      {picked !== null && (
-        <div className="stack stack--tight">
-          <div className={correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {correct ? '알아들었습니다' : '이 문장이었습니다'}
-            <ComboTag combo={combo} correct={correct} />
-          </div>
-          {q.ko && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.ko}</p>}
-          <button className="btn btn--primary btn--block" onClick={() => onNext({ correct })}>
-            다음
-          </button>
-        </div>
+    </div>
+  )
+}
+
+/** 조각 은행 — 고른 것은 빠진다. 같은 낱말이 둘일 수 있어 자리 번호로 센다. */
+function Bank({ bank, picked, onPick }) {
+  return (
+    <div className="quiz__bank">
+      {bank.map((w, i) =>
+        picked.includes(i) ? null : (
+          <button key={i} className="quiz__piece" onClick={() => onPick([...picked, i])}>{w}</button>
+        )
       )}
     </div>
   )
@@ -874,92 +759,52 @@ function Dictation({ atom, day = 0, combo = 0, onNext }) {
     })
 
   return (
-    <div className="stack">
-      {atom.retry && (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
-      )}
-      <div className="section-title">듣고 조립하기</div>
-      <div className="panel stack stack--tight" style={{ alignItems: 'center', textAlign: 'center' }}>
-        {sound ? (
-          <>
-            <p className="hint" style={{ margin: 0 }}>
-              {atom.from === 'expr' && (
-                <>
-                  어제 만난 표현이 들어 있어요
-                  <br />
-                </>
-              )}
-              들은 대로 낱말을 누르세요
-            </p>
-            <ListenButton text={q.text} autoPlay label="다시 듣기" />
-          </>
+    <Screen
+      name="듣고 조립하기"
+      chip="듣고 조립하기"
+      retry={atom.retry}
+      result={Boolean(checked)}
+      foot={
+        checked ? (
+          <Result correct={checked.correct} combo={combo} title={checked.correct ? '정확히 들었어요' : '이 문장이었어요'} onNext={() => onNext({ correct: checked.correct })}>
+            <p className="say say--mid" lang="en">{q.text}</p>
+            {q.ko && <p>{q.ko}</p>}
+            {q.phrase && <p><b>{q.phrase}</b> · {q.meaning}</p>}
+            {!checked.correct && <Plays text={q.text} label="다시 듣기" />}
+          </Result>
         ) : (
           <>
-            <p className="hint" style={{ margin: 0 }}>이 기기는 소리를 낼 수 없어요 — 뜻을 보고 조립하세요</p>
-            <div className="ko" style={{ color: 'var(--text)' }}>{q.ko}</div>
+            <Bank bank={bank} picked={picked} onPick={setPicked} />
+            <Next disabled={picked.length !== q.answer.length} onClick={check}>확인</Next>
           </>
-        )}
-      </div>
-      <div className="quiz__slot">
-        {picked.length === 0 ? (
-          <span className="hint">낱말 {q.answer.length}개 · 남는 조각이 있어요</span>
-        ) : (
-          picked.map((i) => (
-            <button key={i} className="quiz__piece is-picked" disabled={Boolean(checked)}
-              onClick={() => setPicked(picked.filter((x) => x !== i))}>{bank[i]}</button>
-          ))
-        )}
-      </div>
-      <div className="quiz__bank">
-        {bank.map((w, i) =>
-          picked.includes(i) ? null : (
-            <button key={i} className="quiz__piece" disabled={Boolean(checked)}
-              onClick={() => setPicked([...picked, i])}>{w}</button>
-          )
-        )}
-      </div>
-      {!checked ? (
-        <button className="btn btn--primary btn--block" disabled={picked.length !== q.answer.length} onClick={check}>
-          확인
-        </button>
-      ) : (
-        <div className="stack stack--tight">
-          <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {checked.correct ? '정확히 들었습니다' : '이 문장이었습니다'}
-            <ComboTag combo={combo} correct={checked.correct} />
-          </div>
-          <div className="panel stack stack--tight">
-            <div className="read" style={{ fontSize: 17 }}>{q.text}</div>
-            {q.ko && <div className="ko">{q.ko}</div>}
-            {q.phrase && (
-              <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-                표현 — <b style={{ color: 'var(--text)' }}>{q.phrase}</b> · {q.meaning}
-              </p>
-            )}
-            {!checked.correct && sound && <ListenButton text={q.text} label="정답 다시 듣기" />}
-          </div>
-          <button className="btn btn--primary btn--block" onClick={() => onNext({ correct: checked.correct })}>
-            다음
-          </button>
-        </div>
-      )}
-    </div>
+        )
+      }
+    >
+      <Ask>{sound ? '들은 대로 문장을 만들어 보세요' : '뜻을 보고 문장을 만들어 보세요'}</Ask>
+      {sound && atom.from === 'expr' && <p className="ask__sub">어제 만난 표현이 들어 있어요</p>}
+      {!sound && <p className="say__ko">{q.ko}</p>}
+      {!checked && <Plays text={q.text} autoPlay label="다시 듣기" />}
+      <Slot
+        words={picked.map((i) => bank[i])}
+        checked={checked}
+        onRemove={(k) => setPicked(picked.filter((_, j) => j !== k))}
+        empty={`낱말 ${q.answer.length}개 · 남는 조각이 있어요`}
+      />
+    </Screen>
   )
 }
 
-/** 연속 정답의 맛 — 3연속부터 보인다. 끊기면 조용히 사라진다. */
-function ComboTag({ combo, correct }) {
-  if (!correct) return null
-  const n = combo + 1 // 이 문항까지의 연속
-  if (n < 3) return null
+/** 빈칸이 있는 문장. */
+function Blank({ sentence, fill }) {
+  const [pre, post] = sentence.split('___')
   return (
-    <span className="combo-pop">
-      <Icon name="flame" size={14} filled /> {n}연속
-    </span>
+    <p className={`say${sentence.length > 85 ? ' say--mid' : ''}`} lang="en">
+      {pre}<span className="quiz__blank">{fill || '      '}</span>{post}
+    </p>
   )
 }
 
-/** 문항 — 즉시 채점, 틀리면 왜 그런지, 결과는 세션에 실린다. */
+/** 고르기 — 즉시 채점, 왜 그런지, 결과는 세션에 실린다. */
 function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
   const { q } = atom
   const [picked, setPicked] = useState(null)
@@ -969,80 +814,45 @@ function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q, day]
   )
-  const correct = picked !== null && picked === q.answer
-
-  const wrongRef =
-    atom.source === 'grammar'
-      ? {
-          source: 'grammar',
-          unitId: atom.unit.id,
-          // 틀린 곳 찾기는 원래 빈칸 문항을 카드로 만든다
-          qIndex: atom.unit.practice.indexOf(atom.orig ?? q),
-          gateId: q.id ?? null, // 관문 문항은 연습 목록 밖에 있다
-        }
-      : atom.source === 'syntax'
-        ? { source: 'syntax', quizId: q.quizId }
-        : null // 발견 문답은 카드가 되지 않는다 — 재도전으로만 돌아온다
+  const done = picked !== null
+  const correct = done && picked === q.answer
+  const first = atom.source === 'discover'
+  const blank = q.sentence.includes('___')
+  const name = (c) => (c === '-' ? '아무것도 안 붙여요' : c)
 
   return (
-    <div className="stack">
-      {atom.retry && (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
-      )}
-      {atom.source === 'discover' && !atom.retry && (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>먼저 맞혀 보기</span>
-      )}
-      {atom.spot && !atom.retry && (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>틀린 곳 찾기 — 보기 없이 판단</span>
-      )}
-      {atom.reviewUnit && !atom.blind && (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
-          복습 — {unitLabel(atom.reviewUnit)}
-        </span>
-      )}
-      {q.q && <div className="section-title">{q.q}</div>}
-      <p className="read" style={{ margin: 0, fontSize: 17 }}>
-        {q.sentence.includes('___')
-          ? (<>
-              {q.sentence.split('___')[0]}
-              <span className="quiz__blank">{picked ?? '______'}</span>
-              {q.sentence.split('___')[1]}
-            </>)
-          : q.sentence}
-      </p>
-      <div className="quiz__bank">
-        {choices.map((c) => {
-          const stateCls = picked === null ? '' : c === q.answer ? ' is-right' : c === picked ? ' is-wrong' : ''
-          return (
-            <button
-              key={c}
-              className={`quiz__piece${stateCls}`}
-              disabled={picked !== null}
-              onClick={() => setPicked(c)}
+    <Screen
+      name={first ? '먼저 맞혀 보기' : '고르기'}
+      chip={first ? '먼저 맞혀 보기' : reviewChip(atom)}
+      retry={atom.retry}
+      result={done}
+      foot={
+        <>
+          <Picks choices={choices} answer={q.answer} picked={picked} onPick={setPicked} label={name} />
+          {done && (
+            <Result
+              correct={correct}
+              combo={combo}
+              onNext={() => onNext({ correct, wrongRef: correct ? null : wrongRefOf(atom, q), reviewUnit: atom.reviewUnit ?? null })}
             >
-              {c === '-' ? '(아무것도 안 붙임)' : c}
-            </button>
-          )
-        })}
-      </div>
-      {picked !== null && (
-        <div className="stack stack--tight">
-          <div className={correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {correct ? '맞았습니다' : `정답 — ${q.answer}`}
-            <ComboTag combo={combo} correct={correct} />
-          </div>
-          {q.why && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.why}</p>}
-          <button
-            className="btn btn--primary btn--block"
-            onClick={() =>
-              onNext({ correct, wrongRef: correct ? null : wrongRef, reviewUnit: atom.reviewUnit ?? null })
-            }
-          >
-            다음
-          </button>
-        </div>
+              {q.why && <p>{q.why}</p>}
+            </Result>
+          )}
+        </>
+      }
+    >
+      {first ? (
+        <>
+          <Ask>{(q.q ?? '').replace(/^먼저 감으로 — /, '')}</Ask>
+          <p className="ask__sub">{q.sentence}</p>
+        </>
+      ) : (
+        <>
+          {q.q && <p className="ask__src">{tagOf(q.q)}</p>}
+          {blank ? <Blank sentence={q.sentence} fill={done ? (picked === '-' ? ' ' : picked) : ''} /> : <Ask>{q.sentence}</Ask>}
+        </>
       )}
-    </div>
+    </Screen>
   )
 }
 
@@ -1059,84 +869,50 @@ function QuizFill({ atom, day = 0, combo = 0, onNext }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q, day]
   )
-  const said = picked.map((i) => bank[i]).join(' ')
-  const [pre, post] = q.sentence.split('___')
-  const wrongRef = {
-    source: 'grammar',
-    unitId: atom.unit.id,
-    qIndex: atom.unit.practice.indexOf(q),
-    gateId: q.id ?? null,
-  }
+  const words = picked.map((i) => bank[i])
+  const said = words.join(' ')
 
   return (
-    <div className="stack">
-      {atom.retry && (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
-      )}
-      {atom.reviewUnit && !atom.blind && (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
-          복습 — {unitLabel(atom.reviewUnit)}
-        </span>
-      )}
-      <div className="section-title">{checked ? q.q : '빈칸을 직접 채우세요'}</div>
-      <p className="read" style={{ margin: 0, fontSize: 17 }}>
-        {pre}
-        <span className="quiz__blank">{said || '______'}</span>
-        {post}
-      </p>
-      <div className="quiz__slot">
-        {picked.length === 0 ? (
-          <span className="hint">조각을 눌러 빈칸을 만드세요 · 남는 조각이 있어요</span>
-        ) : (
-          picked.map((i) => (
-            <button key={i} className="quiz__piece is-picked" disabled={Boolean(checked)}
-              onClick={() => setPicked(picked.filter((x) => x !== i))}>{bank[i]}</button>
-          ))
-        )}
-      </div>
-      <div className="quiz__bank">
-        {bank.map((w, i) =>
-          picked.includes(i) ? null : (
-            <button key={i} className="quiz__piece" disabled={Boolean(checked)}
-              onClick={() => setPicked([...picked, i])}>{w}</button>
-          )
-        )}
-      </div>
-      {!checked ? (
-        <button className="btn btn--primary btn--block" disabled={picked.length === 0}
-          onClick={() => setChecked({ correct: said === fill.answer.join(' ') })}>
-          확인
-        </button>
-      ) : (
-        <div className="stack stack--tight">
-          <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {checked.correct ? '맞았습니다' : `정답 — ${q.answer}`}
-            <ComboTag combo={combo} correct={checked.correct} />
-          </div>
-          {q.why && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.why}</p>}
-          <button
-            className="btn btn--primary btn--block"
-            onClick={() =>
-              onNext({
-                correct: checked.correct,
-                wrongRef: checked.correct ? null : wrongRef,
-                reviewUnit: atom.reviewUnit ?? null,
-              })
-            }
+    <Screen
+      name="빈칸 채우기"
+      chip={reviewChip(atom) ?? '빈칸 채우기'}
+      retry={atom.retry}
+      result={Boolean(checked)}
+      foot={
+        checked ? (
+          <Result
+            correct={checked.correct}
+            combo={combo}
+            onNext={() => onNext({ correct: checked.correct, wrongRef: checked.correct ? null : wrongRefOf(atom, q), reviewUnit: atom.reviewUnit ?? null })}
           >
-            다음
-          </button>
-        </div>
-      )}
-    </div>
+            {!checked.correct && <p className="say say--mid" lang="en">{q.sentence.split('___')[0]}<mark>{q.answer}</mark>{q.sentence.split('___')[1]}</p>}
+            <p>{q.q && <b className="quiz__tag">{tagOf(q.q)} · </b>}{q.why}</p>
+          </Result>
+        ) : (
+          <>
+            <Bank bank={bank} picked={picked} onPick={setPicked} />
+            <Next disabled={picked.length === 0} onClick={() => setChecked({ correct: said === fill.answer.join(' ') })}>확인</Next>
+          </>
+        )
+      }
+    >
+      <p className="ask__sub">조각을 눌러 빈칸을 채워 보세요</p>
+      <Blank sentence={q.sentence} fill={said} />
+      <Slot
+        words={words}
+        checked={checked}
+        onRemove={(k) => setPicked(picked.filter((_, j) => j !== k))}
+        empty="남는 조각이 있어요"
+      />
+    </Screen>
   )
 }
 
 function QuizOrder({ atom, combo = 0, onNext }) {
   const { q } = atom
-  const [picked, setPicked] = useState([])
+  const [picked, setPicked] = useState([]) // 조각의 자리 번호들
   const [checked, setChecked] = useState(null)
-  const shuffled = useMemo(() => {
+  const bank = useMemo(() => {
     const out = [...q.pieces]
     for (let i = out.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1))
@@ -1144,188 +920,110 @@ function QuizOrder({ atom, combo = 0, onNext }) {
     }
     return out
   }, [q])
-  const remaining = [...shuffled]
-  for (const p of picked) {
-    const i = remaining.indexOf(p)
-    if (i >= 0) remaining.splice(i, 1)
-  }
-  const wrongRef =
-    atom.source === 'grammar'
-      ? {
-          source: 'grammar',
-          unitId: atom.unit.id,
-          // 틀린 곳 찾기는 원래 빈칸 문항을 카드로 만든다
-          qIndex: atom.unit.practice.indexOf(atom.orig ?? q),
-          gateId: q.id ?? null,
-        }
-      : atom.source === 'syntax'
-        ? { source: 'syntax', quizId: q.quizId }
-        : null
+  const words = picked.map((i) => bank[i])
 
   return (
-    <div className="stack">
-      {atom.retry && (
-        <span className="chip" style={{ alignSelf: 'flex-start' }}>다시 — 아까 틀린 것</span>
-      )}
-      {atom.reviewUnit && !atom.blind && (
-        <span className="chip chip--accent" style={{ alignSelf: 'flex-start' }}>
-          복습 — {unitLabel(atom.reviewUnit)}
-        </span>
-      )}
-      <div className="section-title">{q.q}</div>
-      <div className="ko" style={{ color: 'var(--text)' }}>{q.ko}</div>
-      <div className="quiz__slot">
-        {picked.length === 0 ? (
-          <span className="hint">아래에서 순서대로 누르세요</span>
+    <Screen
+      name="순서 맞추기"
+      chip={reviewChip(atom) ?? '순서 맞추기'}
+      retry={atom.retry}
+      result={Boolean(checked)}
+      foot={
+        checked ? (
+          <Result
+            correct={checked.correct}
+            combo={combo}
+            onNext={() => onNext({ correct: checked.correct, wrongRef: checked.correct ? null : wrongRefOf(atom, q), reviewUnit: atom.reviewUnit ?? null })}
+          >
+            {!checked.correct && <p className="say say--mid" lang="en">{q.answer.join(' ')}</p>}
+            {q.why && <p>{q.why}</p>}
+          </Result>
         ) : (
-          picked.map((p, i) => (
-            <button key={`${p}-${i}`} className="quiz__piece is-picked" disabled={Boolean(checked)}
-              onClick={() => setPicked(picked.filter((_, j) => j !== i))}>{p}</button>
-          ))
-        )}
-      </div>
-      {remaining.length > 0 && (
-        <div className="quiz__bank">
-          {remaining.map((p, i) => (
-            <button key={`${p}-${i}`} className="quiz__piece" disabled={Boolean(checked)}
-              onClick={() => setPicked([...picked, p])}>{p}</button>
-          ))}
-        </div>
-      )}
-      {!checked ? (
-        <button className="btn btn--primary btn--block" disabled={picked.length !== q.answer.length}
-          onClick={() => setChecked({ correct: picked.every((p, i) => p === q.answer[i]) })}>
-          확인
-        </button>
-      ) : (
-        <div className="stack stack--tight">
-          <div className={checked.correct ? 'quiz__verdict is-right' : 'quiz__verdict is-wrong'}>
-            {checked.correct ? '맞았습니다' : `정답 — ${q.answer.join(' ')}`}
-            <ComboTag combo={combo} correct={checked.correct} />
-          </div>
-          {q.why && <p className="hint" style={{ textAlign: 'left', margin: 0 }}>{q.why}</p>}
-          <button className="btn btn--primary btn--block"
-            onClick={() =>
-              onNext({
-                correct: checked.correct,
-                wrongRef: checked.correct ? null : wrongRef,
-                reviewUnit: atom.reviewUnit ?? null,
-              })
-            }>
-            다음
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** 말하기 — 3단 사다리(문법 탭과 같은 것). 자평은 세션에 실려 정리에서 기록된다. */
-function Produce({ task, onNext }) {
-  return (
-    <ProduceLadder
-      task={task}
-      onGraded={(grade) =>
-        onNext({ speak: { kind: 'produce', en: task.model, ko: task.ko ?? task.situation, grade } })
-      }
-    />
-  )
-}
-
-/** 암송 — 번역을 보고 원문을 입으로 되살린 뒤 대조한다. */
-function Recite({ anchor, title = '앵커 암송', onNext }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="stack">
-      <div className="section-title">{title}</div>
-      <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
-        <div className="ko" style={{ color: 'var(--text)', fontSize: 17 }}>{anchor.ko}</div>
-        {open && (
           <>
-            <div className="flashcard__divider" />
-            <p className="read" style={{ margin: 0, fontSize: 19 }}>{anchor.en}</p>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <ListenButton text={anchor.en} autoPlay label="다시 듣기" />
-            </div>
+            <Bank bank={bank} picked={picked} onPick={setPicked} />
+            <Next disabled={picked.length !== q.answer.length} onClick={() => setChecked({ correct: words.every((p, i) => p === q.answer[i]) })}>확인</Next>
           </>
-        )}
-      </div>
+        )
+      }
+    >
+      <Ask>{q.q}</Ask>
+      {q.ko && <p className="say__ko">{q.ko}</p>}
+      <Slot
+        words={words}
+        checked={checked}
+        onRemove={(k) => setPicked(picked.filter((_, j) => j !== k))}
+        empty="아래에서 순서대로 눌러 보세요"
+      />
+    </Screen>
+  )
+}
+
+/** 떠올려 말하기 — 뜻을 보고 원문을 입으로 되살린 뒤 대조한다. */
+function Recite({ anchor, title = '떠올려 말하기', onNext }) {
+  const [open, setOpen] = useState(false)
+  const chip = title.split(' — ')[0]
+  return (
+    <Screen
+      name={title}
+      chip={chip}
+      foot={
+        open ? (
+          <TrafficLight onPick={(grade) => onNext({ speak: { kind: 'recite', en: anchor.en, ko: anchor.ko, grade } })} />
+        ) : (
+          <Next onClick={() => setOpen(true)}>말해 봤어요</Next>
+        )
+      }
+    >
       {open ? (
-        <TrafficLight
-          onPick={(grade) =>
-            onNext({ speak: { kind: 'recite', en: anchor.en, ko: anchor.ko, grade } })
-          }
-        />
+        <>
+          <Say en={anchor.en} />
+          <p className="say__ko">{anchor.ko}</p>
+          <Plays text={anchor.en} autoPlay label="다시 듣기" />
+        </>
       ) : (
-        <button className="btn btn--block" onClick={() => setOpen(true)}>
-          영어로 말해 봤어요 — 원문 보기
-        </button>
+        <>
+          <Ask>{anchor.ko}</Ask>
+          <p className="ask__sub">영어로 소리 내어 말해 보세요</p>
+        </>
       )}
-    </div>
+    </Screen>
   )
 }
 
 /**
- * 섀도잉 3단 은폐 — 같은 문장을 ①전문 보며 낭송 → ②첫 글자만 보고
- * → ③한국어만 보고 재현한다. 은폐가 깊어질수록 인출이 깊어진다.
+ * 따라 말하기 3단 — 같은 문장을 ①보면서 따라 → ②첫 글자만 보고
+ * → ③뜻만 보고 말한다. 가릴수록 스스로 꺼내는 몫이 커진다.
  */
 function Shadow({ anchor, quick = false, onNext }) {
   const [stage, setStage] = useState(0)
-  const STAGES = ['① 듣고 따라 말하기', '② 첫 글자만 보고', '③ 한국어만 보고']
+  const chip = quick ? '오늘의 한 문장' : `따라 말하기 ${Math.min(stage, 2) + 1}/3`
+  const step = ['듣고 따라 말하기', '첫 글자만 보고 말하기', '뜻만 보고 말하기', '맞춰 보기'][stage]
   return (
-    <div className="stack">
-      <div className="section-title">
-        {quick ? `오늘의 한 문장 — ${stage === 0 ? '듣고 따라 말하기' : '안 보고 말하기'}` : `섀도잉 — ${STAGES[Math.min(stage, 2)]}`}
-      </div>
-      <div className="panel stack stack--tight" style={{ textAlign: 'center' }}>
-        {stage === 0 && (
-          <>
-            <p className="read" style={{ margin: 0, fontSize: 19 }}>{anchor.en}</p>
-            {/* 섀도잉은 원래 소리를 그림자처럼 따라가는 것 — 듣는 소리가 먼저다 */}
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <ListenButton text={anchor.en} autoPlay label="다시 듣기" />
-            </div>
-          </>
-        )}
-        {stage === 1 && (
-          <p className="read" style={{ margin: 0, fontSize: 19, letterSpacing: '0.06em' }}>
-            {firstLetters(anchor.en)}
-          </p>
-        )}
-        {stage >= 2 && <div className="ko" style={{ color: 'var(--text)', fontSize: 17 }}>{anchor.ko}</div>}
-        {stage === 3 && (
-          <>
-            <div className="flashcard__divider" />
-            <p className="read" style={{ margin: 0, fontSize: 19 }}>{anchor.en}</p>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <ListenButton text={anchor.en} autoPlay label="원어민처럼 들어 보기" />
-            </div>
-          </>
-        )}
-        {stage < 2 && <div className="ko">{anchor.ko}</div>}
-      </div>
-      {stage < 2 && (
-        <button className="btn btn--primary btn--block" onClick={() => setStage(quick ? 2 : stage + 1)}>
-          {stage === 0 ? (quick ? '따라 말했어요 — 이번엔 안 보고' : '따라 말했어요 — 다음 단계') : '소리 내어 읽었어요 — 다음 단계'}
-        </button>
-      )}
-      {stage === 2 && (
-        <button className="btn btn--primary btn--block" onClick={() => setStage(3)}>
-          영어로 재현했어요 — 원문 대조
-        </button>
-      )}
-      {stage === 3 && (
-        <TrafficLight
-          onPick={(grade) =>
-            onNext({ speak: { kind: 'shadow', en: anchor.en, ko: anchor.ko, grade } })
-          }
-        />
-      )}
-    </div>
+    <Screen
+      name={`${quick ? '오늘의 한 문장' : '따라 말하기'} — ${step}`}
+      chip={chip}
+      foot={
+        stage === 3 ? (
+          <TrafficLight onPick={(grade) => onNext({ speak: { kind: 'shadow', en: anchor.en, ko: anchor.ko, grade } })} />
+        ) : (
+          <Next onClick={() => setStage(stage === 0 && quick ? 2 : stage + 1)}>
+            {stage === 0 ? '따라 말했어요' : '말해 봤어요'}
+          </Next>
+        )
+      }
+    >
+      {(stage === 0 || stage === 3) && <Say en={anchor.en} />}
+      {stage === 1 && <p className="say clue" lang="en">{firstLetters(anchor.en)}</p>}
+      {stage === 2 ? <Ask>{anchor.ko}</Ask> : <p className="say__ko">{anchor.ko}</p>}
+      {/* 따라 말하기는 소리를 그림자처럼 따라가는 것 — 듣는 소리가 먼저다 */}
+      {stage === 0 && <Plays text={anchor.en} autoPlay label="다시 듣기" />}
+      {stage === 3 && <Plays text={anchor.en} autoPlay label="다시 듣기" />}
+      {stage < 3 && <p className="ask__sub">{['들리는 대로 소리 내어 따라 하세요', '첫 글자를 단서로 끝까지 말해 보세요', '이번엔 안 보고 영어로 말해 보세요'][stage]}</p>}
+    </Screen>
   )
 }
 
-/** 단어 — 기존 스와이프를 세션 안에 그대로 얹는다. */
+/** 단어 — 카드 넘기기를 수업 안에 그대로 얹는다. */
 function SwipeAtom({ dueCards, settings, commit, state, onNext }) {
   // 이 원자에 들어선 순간의 묶음으로 고정한다. dueCards는 오늘 이미 넘긴
   // 만큼을 뺀 남은 몫이다(lib/today.js).
@@ -1334,101 +1032,63 @@ function SwipeAtom({ dueCards, settings, commit, state, onNext }) {
 
   if (cards.length === 0) {
     return (
-      <div className="stack">
-        <div className="empty">
-          <div className="empty__icon">✓</div>
-          <div className="empty__title">오늘 단어 몫은 끝났습니다</div>
-          <p className="empty__body">오늘 {done}장을 넘겼습니다.</p>
-        </div>
-        <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-      </div>
+      <Screen name="단어" chip="단어" foot={<Next onClick={() => onNext()} />}>
+        <Ask>오늘 단어는 다 봤어요</Ask>
+        {done > 0 && <p className="say__ko">오늘 {done}장을 넘겼어요.</p>}
+      </Screen>
     )
   }
-
-  return (
-    <div className="stack">
-      <div className="section-title">단어 — 오늘 {cards.length}장</div>
-      <Swipe
-        cards={cards}
-        settings={settings}
-        commit={commit}
-        onExit={() => onNext()}
-      />
-    </div>
-  )
+  return <Swipe cards={cards} settings={settings} commit={commit} onExit={() => onNext()} inLesson />
 }
 
-/** 읽기 — 세션에서 유일하게 밖으로 나가는 원자. 리더가 읽기의 집이다. */
+/** 읽기 — 수업에서 유일하게 밖으로 나가는 화면. 리더가 읽기의 집이다. */
 function ReadAtom({ atom, today, state, onGuide, onNext }) {
-  const readDone = itemDone(
-    { auto: 'read-today', chapter: atom.chapter },
-    state.plan,
-    { reads: state.reads }
-  )
+  const readDone = itemDone({ auto: 'read-today', chapter: atom.chapter }, state.plan, { reads: state.reads })
   const quizDone =
     !atom.deep ||
     itemDone({ auto: 'chapter-quiz' }, state.plan, { quizLog: state.quizLog, chapter: atom.chapter })
-
+  const done = readDone && quizDone
+  const last = state.reads?.[`before-sunrise-c${atom.chapter}`]?.lastSecs
+  const words = CHAPTER_WORDS[atom.chapter]
+  const mins = Math.max(1, Math.round(readSecs({ ...atom, deep: false }) / 60))
+  const ch = chapterLabel(atom.chapter)
   return (
-    <div className="stack">
-      <div className="section-title">
-        {atom.reread ? '재독' : '원문 적용'} — {chapterLabel(atom.chapter)}장
-      </div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
+    <Screen
+      name="읽기"
+      chip={atom.reread ? '다시 읽기' : '원문 읽기'}
+      foot={
+        done ? (
+          <Next onClick={() => onNext({ extraSecs: last ?? 0 })} />
+        ) : (
+          <>
+            {/* 신호가 약해 자료를 못 받을 수 있다. 그때 하루가 여기서 멈추면
+                안 된다 — 오늘은 넘기고, 읽은 횟수는 올리지 않는다. */}
+            <button className="btn btn--ghost" onClick={() => onNext()}>오늘은 건너뛰기</button>
+            <Next onClick={() => onGuide({ id: 'read', tab: 'read', chapter: atom.chapter }, today)}>{ch}장 읽으러 가기</Next>
+          </>
+        )
+      }
+    >
+      <Ask>{done ? `${ch}장까지 다 읽었어요` : atom.reread ? `${ch}장을 더 빠르게 읽어 볼까요?` : `이제 ${ch}장을 원문으로 읽어요`}</Ask>
+      {!done && (
+        <p className="say__ko">
           {atom.reread
-            ? '이미 읽은 챕터입니다. 사전 없이, 지난번보다 빠르게 — 속도가 유창성입니다. 다 읽고 '
-            : '방금 배운 것을 원문에서 다시 만납니다. 다 읽고 '}
-          <b>읽음</b>을 누르면 이 화면이 알아챕니다.
-          {atom.deep && ' 오늘은 마무리 날 — 맨 아래 챕터 퀴즈까지 풀어 주세요.'}
+            ? '이미 읽은 장이에요. 사전 없이, 지난번보다 빠르게 읽어 보세요.'
+            : '방금 배운 것이 원문에서 어떻게 쓰이는지 만나 봐요.'}{' '}
+          다 읽고 맨 아래의 읽음을 누르면 돼요.
         </p>
-        {atom.reread &&
-          (() => {
-            const last = state.reads?.[`before-sunrise-c${atom.chapter}`]?.lastSecs
-            if (!last) return null
-            const m = Math.floor(last / 60)
-            return (
-              <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-                지난 기록 {m > 0 ? `${m}분 ${Math.round(last % 60)}초` : `${last}초`} —
-                오늘은 그보다 빠르게.
-              </p>
-            )
-          })()}
-        <div className="row" style={{ gap: 'var(--s2)' }}>
-          <span className={`chip${readDone ? ' chip--accent' : ''}`}>{readDone ? '✓ 읽음' : '읽기 전'}</span>
-          {atom.deep && (
-            <span className={`chip${quizDone ? ' chip--accent' : ''}`}>{quizDone ? '✓ 퀴즈' : '퀴즈 전'}</span>
-          )}
-        </div>
+      )}
+      <div className="boxes wide">
+        <div className="line-box"><span>길이</span><span>{words ? `${words.toLocaleString('ko')}낱말 · ` : ''}약 {mins}분</span></div>
+        {atom.reread && last && <div className="line-box"><span>지난 기록</span><span>{last >= 60 ? `${Math.floor(last / 60)}분 ` : ''}{Math.round(last % 60)}초</span></div>}
+        {atom.deep && <div className="line-box"><span>장 끝 퀴즈</span><span>{quizDone ? '풀었어요' : '오늘은 이것까지'}</span></div>}
       </div>
-      {readDone && quizDone ? (
-        <button className="btn btn--primary btn--block" onClick={() => onNext()}>다음</button>
-      ) : (
-        <button
-          className="btn btn--primary btn--block"
-          onClick={() =>
-            onGuide(
-              { id: 'read', tab: 'read', chapter: atom.chapter },
-              today
-            )
-          }
-        >
-          {chapterLabel(atom.chapter)}장 읽으러 가기
-        </button>
-      )}
-      {/* 읽기 자료는 1MB쯤이라 지하철 약한 신호에서 못 받을 수 있다. 그때
-          하루가 여기서 멈추면 안 된다 — 오늘은 넘기고, 회독은 기록하지 않는다. */}
-      {!(readDone && quizDone) && (
-        <button className="btn btn--ghost btn--block" onClick={() => onNext()}>
-          오늘은 못 읽음 — 넘기기
-        </button>
-      )}
-    </div>
+    </Screen>
   )
 }
 
 /**
- * can-do 자가 점검 — 부(部)가 끝나는 날, 성장을 수행의 언어로 묻는다.
+ * 스스로 점검 — 한 단계가 끝나는 날, 성장을 '할 수 있는 일'로 묻는다.
  * 정직하게 고르는 것이 목적이라 전부 체크할 필요가 없다. '아직'도 기록이다.
  */
 function CandoCheck({ atom, state, commit, onNext }) {
@@ -1446,146 +1106,84 @@ function CandoCheck({ atom, state, commit, onNext }) {
   function save() {
     commit((s) => ({
       ...s,
-      plan: {
-        ...s.plan,
-        cando: {
-          ...(s.plan?.cando ?? {}),
-          [cando.day]: { checks, at: Date.now() },
-        },
-      },
+      plan: { ...s.plan, cando: { ...(s.plan?.cando ?? {}), [cando.day]: { checks, at: Date.now() } } },
     }))
     onNext()
   }
 
   return (
-    <div className="stack">
-      <div className="section-title">can-do 점검 — {cando.phase}</div>
-      <div className="panel stack stack--tight">
-        <p style={{ margin: 0 }}>
-          여기까지 왔다면 할 수 있어야 하는 것들입니다. <b>정직하게</b> 고르세요 —
-          '아직'이라고 답한 것이 다음 복습의 재료가 됩니다.
-        </p>
-      </div>
+    <Screen name="스스로 점검" chip={cando.phase} foot={<Next disabled={!answered} onClick={save} />}>
+      <Ask>이제 이런 걸 할 수 있나요?</Ask>
+      <p className="say__ko">솔직하게 골라 주세요. ‘아직’도 좋은 기록이에요.</p>
       {(ev.gate || ev.speak) && (
-        <div className="panel stack stack--tight">
-          <div className="section-title" style={{ margin: 0 }}>
-            고르기 전에 — {ev.from}~{cando.day}일차의 기록
-          </div>
-          <div className="mnote__stats">
-            {ev.gate && (
-              <div className={`mnote__stat ${ev.gate.pct >= 80 ? 'is-done' : ev.gate.pct >= 60 ? 'is-mid' : 'is-weak'}`}>
-                <b>{ev.gate.pct}%</b>
-                <span>관문 시험 {ev.gate.count}회</span>
-              </div>
-            )}
-            {ev.speak && (
-              <div className={`mnote__stat ${ev.speak.pct >= 60 ? 'is-done' : ev.speak.pct >= 40 ? 'is-mid' : 'is-weak'}`}>
-                <b>{ev.speak.pct}%</b>
-                <span>말하기 막힘없이 ({ev.speak.count}개 중)</span>
-              </div>
-            )}
-          </div>
-          {weak && checks.every((c) => c === true) && (
-            <p className="hint" style={{ margin: 0, textAlign: 'left' }}>
-              기록은 아직 흔들린다고 말합니다. 그래도 할 수 있다면 그대로 두세요 — 판정은 본인 몫입니다.
-            </p>
-          )}
+        <div className="boxes wide">
+          {ev.gate && <div className="line-box"><span>시험 정답률</span><span>{ev.gate.pct}% · {ev.gate.count}번</span></div>}
+          {ev.speak && <div className="line-box"><span>술술 말한 비율</span><span>{ev.speak.pct}% · {ev.speak.count}문장</span></div>}
         </div>
       )}
-      {cando.items.map((it, i) => (
-        <div className="panel stack stack--tight" key={i} style={{ padding: 'var(--s3) var(--s4)' }}>
-          <p style={{ margin: 0, fontSize: 14 }}>{it}</p>
-          <div className="row" style={{ gap: 'var(--s2)' }}>
-            <button
-              className={`btn btn--sm${checks[i] === true ? ' btn--primary' : ''}`}
-              onClick={() => setChecks(checks.map((c, j) => (j === i ? true : c)))}
-            >
-              할 수 있다
-            </button>
-            <button
-              className={`btn btn--sm${checks[i] === false ? ' btn--primary' : ''}`}
-              onClick={() => setChecks(checks.map((c, j) => (j === i ? false : c)))}
-            >
-              아직
-            </button>
+      <div className="boxes wide">
+        {cando.items.map((it, i) => (
+          <div className="box" key={i}>
+            <b style={{ fontWeight: 600 }}>{it}</b>
+            <div className="two" style={{ marginTop: 12 }}>
+              {[[true, '할 수 있어요'], [false, '아직이에요']].map(([v, label]) => (
+                <button
+                  key={label}
+                  className={`btn btn--sm${checks[i] === v ? ' btn--primary' : ''}`}
+                  aria-pressed={checks[i] === v}
+                  onClick={() => setChecks(checks.map((c, j) => (j === i ? v : c)))}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
-      <button className="btn btn--primary btn--block" disabled={!answered} onClick={save}>
-        기록하고 다음
-      </button>
-    </div>
+        ))}
+      </div>
+      {weak && checks.every((c) => c === true) && (
+        <p className="ask__sub">기록은 아직 조금 흔들려요. 그래도 할 수 있다고 느끼면 그대로 두세요.</p>
+      )}
+    </Screen>
   )
 }
 
-function Recap({ today, session, unitSrs, onFinish }) {
+/** 수업 끝 — 오늘 결과 한 장과 내일 할 것. */
+function Recap({ today, state, session, onFinish }) {
   const acc = session?.total ? Math.round((session.right / session.total) * 100) : null
+  const spoken = session?.speak?.length ?? 0
+  const mins = Math.max(1, Math.round((session?.secs ?? 0) / 60))
+  const wrong = session?.wrong?.length ?? 0
   const reviewed = Object.entries(session?.review ?? {})
-  const grade = sessionGrade(acc, session?.bestCombo ?? 0)
+  // 오늘 수업은 '홈으로'를 누를 때 기록된다 — 여기서는 오늘을 이미 센다
+  const { streak } = useMemo(
+    () => weekStreak({ ...state, plan: { ...state.plan, history: { ...state.plan?.history, [today.day]: Date.now() } } }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+  const tomorrow = PLAN_DAYS[today.day] // day는 1부터라 그대로 다음 날이다
   return (
-    <div className="stack">
-      <div className="section-title">오늘 정리</div>
-      {grade && (
-        <div className="scene scene--grade">
-          <div className="scene__meta">Day {today.day}</div>
-          <p className="scene__line" style={{ fontSize: 22 }}>{grade.title}</p>
-          <div className="scene__ko">{grade.line}</div>
-          {(session?.bestCombo ?? 0) >= 3 && (
-            <div className="scene__speaker"><Icon name="flame" size={14} filled /> 최고 {session.bestCombo}연속 정답</div>
-          )}
-        </div>
-      )}
-      <div className="panel stack stack--tight">
-        <h4 style={{ margin: 0 }}>
-          {today.day}일차 —{' '}
-          {today.kind === 'learn'
-            ? `${today.unit.kind === 'syntax' ? '구문' : '문법'} ${today.unit.no} · ${today.unit.title}`
-            : `${today.cycle}사이클 · ${DAY_KIND_LABELS[today.kind]}`}
-        </h4>
-        {acc !== null && (
-          <p style={{ margin: 0 }}>
-            문항 {session.total}개 중 {session.right}개 ({acc}%)
-            {session.wrong.length > 0 &&
-              ` — 틀린 ${session.wrong.length}개는 카드가 되어 내일 아침에 돌아옵니다.`}
-          </p>
-        )}
-        {(session?.speak?.length ?? 0) > 0 && (
-          <p style={{ margin: 0 }}>
-            말하기 {session.speak.length}개 — <Dot tone="green" />{' '}
-            {session.speak.filter((x) => x.grade === 'green').length} · <Dot tone="yellow" />{' '}
-            {session.speak.filter((x) => x.grade === 'yellow').length} · <Dot tone="red" />{' '}
-            {session.speak.filter((x) => x.grade === 'red').length}
-            {session.speak.some((x) => x.grade === 'red') && " ('못 했다'는 카드로 돌아옵니다)"}
-          </p>
-        )}
-        <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-          {today.phase} ·{' '}
-          {today.kind === 'learn'
-            ? `${['배우기', '써먹기', '내 것으로'][today.step - 1]}까지 마쳤습니다.`
-            : `${today.cycle}사이클 ${today.dayInCycle}/10일을 마쳤습니다.`}
-        </p>
+    <Screen name="수업 끝" foot={<Next onClick={onFinish}>홈으로</Next>}>
+      <div className="done">
+        <span className="done__badge"><Icon name="check" size={40} /></span>
+        <h2>{today.day}일차 끝!{streak > 1 && <><br />{streak}일 연속이에요</>}</h2>
+        <p>{tomorrow ? '내일도 만나요' : '100일을 끝까지 해냈어요'}</p>
       </div>
-      {reviewed.length > 0 && (
-        <div className="panel stack stack--tight">
-          <div className="section-title">돌아온 유닛 판정</div>
-          {reviewed.map(([id, r]) => {
-            const ok = r.right === r.total
-            const cur = unitSrs?.[id]?.srs ?? 2
-            const nextStage = ok ? Math.min(cur + 1, 5) : Math.max(cur - 1, 2)
-            return (
-              <p key={id} style={{ margin: 0 }}>
-                {unitLabel(id)} — {r.right}/{r.total}{' '}
-                {ok
-                  ? `✓ ${UNIT_STAGES[nextStage]}(으)로 승급, ${UNIT_INTERVALS[nextStage]}일 뒤에 다시`
-                  : '✗ 내일 바로 다시 돌아옵니다'}
-              </p>
-            )
-          })}
-        </div>
-      )}
-      <button className="btn btn--primary btn--block" onClick={onFinish}>
-        {today.day}일차 마치기 → 다음 날
-      </button>
-    </div>
+      <div className="trio">
+        <div className="trio__one"><b>{acc === null ? '—' : `${acc}%`}</b><span>정답률</span></div>
+        <div className="trio__one"><b>{spoken}문장</b><span>소리 내어 말함</span></div>
+        <div className="trio__one"><b>{mins}분</b><span>걸린 시간</span></div>
+      </div>
+      {wrong > 0 && <div className="line-box"><span>오답 노트에 담음</span><span>{wrong}개 · 내일 다시 나와요</span></div>}
+      {reviewed.map(([id, r]) => {
+        const next = Math.min((state.plan?.unitSrs?.[id]?.srs ?? 2) + 1, 5)
+        return (
+          <div className="line-box" key={id}>
+            <span>{shortUnit(id)} 복습 {r.right}/{r.total}</span>
+            <span>{r.right === r.total ? `${UNIT_INTERVALS[next]}일 뒤에 다시` : '내일 다시'}</span>
+          </div>
+        )
+      })}
+      {tomorrow && <div className="line-box"><span>내일</span><span>{dayTitle(tomorrow).split(' · ')[0]} · {dayMood(tomorrow)}</span></div>}
+    </Screen>
   )
 }

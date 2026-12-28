@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { DAY_KIND_LABELS, PLAN_DAYS, TOTAL_DAYS, chapterLabel } from '../lib/plan.js'
 import { UNIT_STAGES } from '../lib/unitSrs.js'
-import { NIGHT_STOPS } from '../lib/journey.js'
+import Icon from './Icon.jsx'
 
 // 전체 커리큘럼 — 100일을 한 장에.
 //
 // 오늘 화면은 오늘 치만 보여준다. 그래서 '지금 어디쯤이고, 앞에 무엇이
-// 남았는지'가 안 보였다. 여기서는 10사이클을 밤의 정거장으로 펼치고,
-// 사이클마다 열흘을 한 줄씩 보여준다. 지금 사이클은 펼쳐 둔 채로 연다.
+// 남았는지'가 안 보였다. 여기서는 열흘씩 열 묶음으로 나누고, 묶음마다
+// 하루를 한 줄씩 보여준다. 지금 묶음은 펼쳐 둔 채로 연다.
 
 const STEP_NAMES = ['배우기', '써먹기', '내 것으로']
-const KIND_MARK = { learn: '', test: '관문', fluency: '유창성', produce: '말하기', milestone: '마무리' }
 
 function rowTitle(r) {
   if (r.kind === 'learn' && r.unit) {
@@ -22,13 +21,13 @@ function rowTitle(r) {
 
 function rowSub(r) {
   if (r.kind === 'learn') return STEP_NAMES[(r.step ?? 1) - 1]
-  if (r.kind === 'test') return '지금까지 전 범위 · 처음 보는 문항'
-  if (r.kind === 'fluency') return '새것 없음 · 섀도잉과 재독'
-  if (r.kind === 'produce') return '이번 사이클을 입으로'
-  return '약점 되잡기 · 챕터 퀴즈'
+  if (r.kind === 'test') return '지금까지 배운 것 전부'
+  if (r.kind === 'fluency') return '따라 말하기 · 다시 읽기'
+  if (r.kind === 'produce') return '열흘 동안 배운 것'
+  return '틀린 것 다시 · 장 끝 퀴즈'
 }
 
-export default function CurriculumMap({ plan, onBack }) {
+export default function CurriculumMap({ plan }) {
   const day = plan.day
   const currentCycle = Math.min(Math.ceil(day / 10), 10)
   const [open, setOpen] = useState(() => new Set([currentCycle]))
@@ -51,16 +50,11 @@ export default function CurriculumMap({ plan, onBack }) {
 
   return (
     <div className="stack stack--loose">
-      <header className="row row--between">
-        <h1>100일 커리큘럼</h1>
-        <button className="btn btn--ghost btn--sm" onClick={onBack}>← 오늘로</button>
-      </header>
-
       <div className="panel stack stack--tight">
         <p style={{ margin: 0 }}>
-          열흘이 한 사이클입니다. <b>앞 6일</b>은 새 유닛을 배우고, <b>7일</b>째 관문
-          시험, <b>8일</b>째 유창성, <b>9일</b>째 말하기, <b>10일</b>째 마무리.
-          배운 유닛은 끝나지 않고 3→7→21일 간격으로 수업에 돌아옵니다.
+          열흘마다 같은 흐름이에요. <b>6일</b> 동안 새로 배우고, <b>7일</b>째 시험,
+          <b>8일</b>째 빠르게 읽고 말하기, <b>9일</b>째 배운 것 말하기, <b>10일</b>째
+          마무리. 배운 유닛은 3일, 7일, 21일 뒤에 수업에 다시 나와요.
         </p>
         <div className="row" style={{ gap: 'var(--s2)', flexWrap: 'wrap' }}>
           {phases.map((p) => {
@@ -75,11 +69,11 @@ export default function CurriculumMap({ plan, onBack }) {
       </div>
 
       <section className="stack stack--tight">
-        {NIGHT_STOPS.map((stop) => {
-          const rows = PLAN_DAYS.filter((r) => r.cycle === stop.cycle)
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((cycle) => {
+          const rows = PLAN_DAYS.filter((r) => r.cycle === cycle)
           const done = rows.filter((r) => history[r.day]).length
-          const isOpen = open.has(stop.cycle)
-          const isCurrent = stop.cycle === currentCycle && day <= TOTAL_DAYS
+          const isOpen = open.has(cycle)
+          const isCurrent = cycle === currentCycle && day <= TOTAL_DAYS
           // 이 사이클에서 새로 배우는 유닛들
           const units = []
           for (const r of rows) {
@@ -87,27 +81,21 @@ export default function CurriculumMap({ plan, onBack }) {
           }
           return (
             <div
-              key={stop.cycle}
+              key={cycle}
               className="panel stack stack--tight cmap__cycle"
-              style={{
-                borderColor: isCurrent ? stop.tint : undefined,
-                '--cycle-tint': stop.tint,
-              }}
             >
-              <button className="cmap__head" onClick={() => toggle(stop.cycle)} aria-expanded={isOpen}>
-                <span className="cmap__dot" />
+              <button className="cmap__head" onClick={() => toggle(cycle)} aria-expanded={isOpen}>
                 <span className="list__main" style={{ flex: 1, textAlign: 'left' }}>
                   <span className="list__title">
-                    {stop.cycle}사이클 · {stop.place}
-                    {isCurrent && <span className="chip chip--accent" style={{ marginLeft: 8 }}>지금 여기</span>}
+                    {rows[0].day}–{rows[rows.length - 1].day}일
+                    {isCurrent && <span className="chip chip--accent" style={{ marginLeft: 8 }}>지금</span>}
                   </span>
                   <span className="list__meta">
-                    {rows[0].day}–{rows[rows.length - 1].day}일 ·{' '}
-                    {units.map((u) => `${u.kind === 'syntax' ? '구' : '문'}${u.no}`).join(' · ')}
+                    {units.map((u) => `${u.kind === 'syntax' ? '구문' : '문법'} ${u.no}`).join(' · ')}
                   </span>
                 </span>
                 <span className="hint" style={{ minWidth: 40, textAlign: 'right' }}>
-                  {done}/10 {isOpen ? '▴' : '▾'}
+                  {done}/10 <Icon name="chevron" size={16} className={`cmap__fold${isOpen ? ' is-open' : ''}`} />
                 </span>
               </button>
 
@@ -122,15 +110,14 @@ export default function CurriculumMap({ plan, onBack }) {
                         key={r.day}
                         className={`cmap__day${isDone ? ' is-done' : ''}${isToday ? ' is-today' : ''}${!isDone && !isToday ? ' is-ahead' : ''}`}
                       >
-                        <span className="cmap__num">{isDone ? '✓' : r.day}</span>
+                        <span className="cmap__num">{isDone ? <Icon name="check" size={18} title="마침" /> : r.day}</span>
                         <span className="list__main" style={{ flex: 1 }}>
                           <span className="cmap__title">
-                            {KIND_MARK[r.kind] && <span className="cmap__kind">{KIND_MARK[r.kind]}</span>}
                             {rowTitle(r)}
                           </span>
                           <span className="list__meta">
                             {rowSub(r)} · {chapterLabel(r.chapter)}장
-                            {r.kind === 'fluency' ? ' 재독' : ''}
+                            {r.kind === 'fluency' ? ' 다시 읽기' : ' 읽기'}
                           </span>
                         </span>
                         {isToday && <span className="chip chip--accent">오늘</span>}

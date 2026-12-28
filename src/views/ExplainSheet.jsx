@@ -122,10 +122,10 @@ export default function ExplainSheet({ label, explain, onClose, onPhrase }) {
 
           {nothing && (
             <div className="empty">
-              <div className="empty__title">이 대목은 정리된 해설이 없습니다</div>
+              <div className="empty__title">이 대목은 정리된 해설이 없어요</div>
               <p className="hint">
                 구문 정리와 문법은 챕터마다 미리 만들어 둔 것이라, 모든 문장에 붙어 있지는
-                않습니다.
+                않아요.
               </p>
             </div>
           )}

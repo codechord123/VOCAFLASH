@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Icon from './Icon.jsx'
 
 // 유닛 퀴즈. 6유형 20문항, 전부 로컬 자동 채점.
 //
@@ -94,8 +95,8 @@ export default function UnitQuiz({ unit, quizzes, cardCount, alreadyDone, onExit
         <div className="panel stack stack--tight">
           <p style={{ margin: 0, color: 'var(--text-dim)' }}>
             {alreadyDone
-              ? '유닛 카드는 이미 복습 덱에 있습니다. 점수만 갱신됩니다.'
-              : `이 유닛의 카드 ${cardCount}장이 복습 덱에 들어갑니다 — 단어 탭에서 스와이프로 복습하세요.`}
+              ? '유닛 카드는 이미 복습 덱에 있어요. 점수만 갱신돼요.'
+              : `이 유닛의 카드 ${cardCount}장이 복습 덱에 들어가요 — 단어 탭에서 스와이프로 복습하세요.`}
           </p>
         </div>
 
@@ -110,7 +111,7 @@ export default function UnitQuiz({ unit, quizzes, cardCount, alreadyDone, onExit
     <div className="stack stack--loose">
       <div className="row row--between">
         <button className="btn btn--ghost btn--sm" onClick={onExit}>
-          ← 그만하기
+          <Icon name="back" size={18} /> 그만하기
         </button>
         <span className="chip">
           {index + 1} / {quizzes.length} · {TYPE_LABELS[q.type]}
@@ -155,7 +156,6 @@ function Feedback({ correct, detail, rule, onNext }) {
       <div
         className="panel stack stack--tight"
         style={{
-          borderColor: correct ? 'var(--good)' : 'var(--again)',
           background: correct ? 'var(--good-soft)' : 'var(--again-soft)',
         }}
       >
@@ -202,27 +202,13 @@ function ChoiceQ({ q, rule, onAnswered, onNext }) {
       <p className="read" style={{ fontSize: 17, lineHeight: 1.7 }}>
         {q.prompt}
       </p>
-      <div className="stack stack--tight">
+      <div className="picks">
         {order.map((i) => {
-          let border
-          if (answered && i === q.answerIndex) border = 'var(--good)'
-          else if (answered && i === picked) border = 'var(--again)'
+          const mark = !answered ? '' : i === q.answerIndex ? ' is-right' : i === picked ? ' is-wrong' : ''
           return (
-            <button
-              key={i}
-              className="panel"
-              onClick={() => choose(i)}
-              disabled={answered}
-              style={{
-                padding: 'var(--s3) var(--s4)',
-                textAlign: 'left',
-                cursor: answered ? 'default' : 'pointer',
-                font: 'inherit',
-                color: 'inherit',
-                borderColor: border,
-              }}
-            >
+            <button key={i} className={`quiz__piece quiz__piece--long${mark}`} onClick={() => choose(i)} disabled={answered}>
               {q.options[i]}
+              {mark && <Icon name={mark === ' is-right' ? 'check' : 'close'} size={20} title={mark === ' is-right' ? '정답' : '내가 고른 답'} />}
             </button>
           )
         })}
@@ -257,23 +243,13 @@ function TrueFalseQ({ q, rule, onAnswered, onNext }) {
       <p className="read" style={{ fontSize: 17, lineHeight: 1.7 }}>
         {q.prompt}
       </p>
-      <div className="grade-row">
-        <button
-          className="btn grade grade--good"
-          onClick={() => choose(true)}
-          disabled={answered}
-          style={answered && q.isCorrect ? { borderColor: 'var(--good)' } : undefined}
-        >
-          ⭕ 맞다
-        </button>
-        <button
-          className="btn grade grade--again"
-          onClick={() => choose(false)}
-          disabled={answered}
-          style={answered && !q.isCorrect ? { borderColor: 'var(--good)' } : undefined}
-        >
-          ✗ 틀리다
-        </button>
+      <div className="two two--picks">
+        {[[true, '맞아요'], [false, '틀려요']].map(([v, label]) => {
+          const mark = !answered ? '' : v === q.isCorrect ? ' is-right' : v === picked ? ' is-wrong' : ''
+          return (
+            <button key={label} className={`quiz__piece${mark}`} onClick={() => choose(v)} disabled={answered}>{label}</button>
+          )
+        })}
       </div>
       {answered && (
         <Feedback correct={correct} detail={q.explanation} rule={rule} onNext={onNext} />

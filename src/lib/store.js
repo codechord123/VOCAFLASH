@@ -140,7 +140,7 @@ function read() {
       settings: { ...DEFAULTS.settings, ...upgradeVocabRule(parsed.settings) },
     }
   } catch (err) {
-    console.error('저장본을 읽지 못했습니다. 기본값으로 시작합니다.', err)
+    console.error('저장본을 읽지 못했어요. 기본값으로 시작해요.', err)
     // 깨진 저장본을 기본값으로 덮기 전에 따로 떠 둔다 — 다음 변경이
     // 원본을 덮어쓰면 복구할 길이 없다
     try {
@@ -160,7 +160,7 @@ function write(state) {
   } catch (err) {
     // 용량 초과가 현실적인 실패다(카드 수천 개 + 문맥 문장).
     // 조용히 삼키면 사용자가 복습 기록을 잃고도 모른다.
-    console.error('저장에 실패했습니다.', err)
+    console.error('저장에 실패했어요.', err)
     return { ok: false, error: err }
   }
 }
@@ -196,7 +196,7 @@ export const store = {
     if (next !== state) next.updatedAt = Date.now()
     // 저장에 실패하면(공간 가득 참) 화면은 진도를 보여 주는데 실제로는
     // 남지 않는다. 실패를 기억해 두고 화면이 알리게 한다.
-    store.lastWriteError = write(next).ok ? null : '저장 공간이 가득 차 방금 한 공부가 저장되지 않았습니다.'
+    store.lastWriteError = write(next).ok ? null : '저장 공간이 가득 차 방금 한 공부가 저장되지 않았어요.'
     return next
   },
 
@@ -245,7 +245,7 @@ export const store = {
   importAll(json, { mode = 'merge' } = {}) {
     const incoming = JSON.parse(json)
     if (!Array.isArray(incoming.cards)) {
-      throw new Error('카드 배열이 없는 파일입니다.')
+      throw new Error('카드 배열이 없는 파일이에요.')
     }
 
     if (mode === 'replace') {

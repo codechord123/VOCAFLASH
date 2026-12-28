@@ -12,8 +12,8 @@ const PATHS = {
   ),
   map: (
     <>
-      <rect x="3.5" y="4" width="17" height="16" rx="2" />
-      <path d="M3.5 9h17M9 9v11" />
+      <path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z" />
+      <path d="M9 4v14M15 6v14" />
     </>
   ),
   note: (
@@ -49,20 +49,43 @@ const PATHS = {
     </>
   ),
   flame: <path d="M12 21c-3.5 0-6-2.4-6-5.6 0-3.3 2.6-5.1 3.6-8.4.4 1.8 1.4 2.9 2.5 3.6.2-2.6 1.4-5 3.4-7.1-.2 3.4 2.5 5.6 2.5 9.4 0 4.6-2.6 8.1-6 8.1z" />,
-  walker: (
-    <>
-      <circle cx="13" cy="4.5" r="1.8" />
-      <path d="M11 21l2-6-2.5-2.5 1-5 3 3h3" />
-      <path d="M10.5 7.5L7 10v3.5M13 15l3 6" />
-    </>
-  ),
-  sunrise: (
-    <>
-      <path d="M6.5 16a5.5 5.5 0 0 1 11 0" />
-      <path d="M3 19.5h18M12 4.5v3M4.8 9.3l2 2M19.2 9.3l-2 2" />
-    </>
-  ),
   back: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  chevron: <path d="M9.5 5.5L16 12l-6.5 6.5" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  undo: (
+    <>
+      <path d="M9 14.5L4.5 10 9 5.5" />
+      <path d="M4.5 10h10a5 5 0 0 1 0 10H11" />
+    </>
+  ),
+  home: <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </>
+  ),
+  pages: (
+    <>
+      <path d="M6.5 4h8L18.5 8v12h-12z" />
+      <path d="M9.5 12h6M9.5 15.5h4" />
+    </>
+  ),
+  text: <path d="M5 7V5h14v2M12 5v14M9 19h6" />,
+  mic: (
+    <>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+    </>
+  ),
   star: <path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7L12 17l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
 }
@@ -78,7 +101,7 @@ export default function Icon({ name, size = 18, filled = false, className = '', 
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden={title ? undefined : 'true'}

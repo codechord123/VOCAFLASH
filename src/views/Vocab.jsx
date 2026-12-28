@@ -87,8 +87,7 @@ export default function Vocab({ cards, commit }) {
     <div className="stack stack--loose">
       <div className="row row--between">
         <div>
-          <h1>단어장</h1>
-          <p className="hint" style={{ marginTop: 'var(--s2)' }}>
+          <p className="hint" style={{ margin: 0 }}>
             표현 {all.length}개 · 검색 결과 {rows.length}개
           </p>
         </div>
@@ -98,8 +97,8 @@ export default function Vocab({ cards, commit }) {
         <div className="notice notice--warn">
           <span className="notice__icon">!</span>
           <span>
-            뜻이 없는 표현이 {noMeaningCount}개 있습니다. 본인이 하이라이트만
-            해둔 것으로, 뜻풀이는 Claude Code에서 생성해 넣습니다.{' '}
+            뜻이 없는 표현이 {noMeaningCount}개 있어요. 본인이 하이라이트만
+            해둔 것으로, 뜻풀이는 Claude Code에서 생성해 넣어요.{' '}
             <button
               className="btn btn--sm btn--ghost"
               onClick={() => setOnlyNoMeaning((v) => !v)}
@@ -147,7 +146,7 @@ export default function Vocab({ cards, commit }) {
       {rows.length === 0 ? (
         <div className="empty">
           <div className="empty__icon">○</div>
-          <div className="empty__title">조건에 맞는 표현이 없습니다</div>
+          <div className="empty__title">조건에 맞는 표현이 없어요</div>
           <p className="empty__body">검색어나 필터를 바꿔 보세요.</p>
         </div>
       ) : (

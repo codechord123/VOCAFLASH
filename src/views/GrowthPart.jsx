@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
-import { Dot } from './Icon.jsx'
+import Icon, { Dot } from './Icon.jsx'
 import { PLAN_DAYS, TOTAL_DAYS } from '../lib/plan.js'
 import { UNIT_STAGES, ensureUnitSrs } from '../lib/unitSrs.js'
 import { CAN_DO } from '../lib/cando.js'
-import { NIGHT_STOPS } from '../lib/journey.js'
 
 // 성장 화면 — 100일이 쌓이고 있다는 것을 눈으로 보는 곳.
 //
@@ -31,14 +30,14 @@ function SpeakTrend({ speakLog }) {
   if (rows.length === 0) return null
   return (
     <section className="stack stack--tight">
-      <div className="section-title">말하기 — '막힘없이' 비율이 오르는가</div>
+      <div className="section-title">술술 말한 비율</div>
       {rows.map(([c, b], i) => {
         const pct = Math.round((b.green / b.total) * 100)
         const prev = i > 0 ? Math.round((rows[i - 1][1].green / rows[i - 1][1].total) * 100) : null
         const thin = b.total < 5
         return (
           <div className="row" key={c} style={{ gap: 'var(--s3)', alignItems: 'center' }}>
-            <span className="chip chip--box">{c}주기</span>
+            <span className="chip chip--box">{(c - 1) * 10 + 1}–{c * 10}일</span>
             <div className="progress" style={{ flex: 1 }}>
               <div
                 className="progress__bar"
@@ -55,7 +54,7 @@ function SpeakTrend({ speakLog }) {
   )
 }
 
-export default function GrowthPart({ state, onBack }) {
+export default function GrowthPart({ state }) {
   const plan = ensureUnitSrs(state.plan ?? { day: 1, checks: {}, history: {} }, PLAN_DAYS)
   const day = plan.day
 
@@ -112,11 +111,6 @@ export default function GrowthPart({ state, onBack }) {
 
   return (
     <div className="stack stack--loose">
-      <header className="row row--between">
-        <h1>성장</h1>
-        <button className="btn btn--ghost btn--sm" onClick={onBack}>← 오늘로</button>
-      </header>
-
       <div className="panel stack stack--tight">
         <div className="row row--between">
           <span>
@@ -134,39 +128,14 @@ export default function GrowthPart({ state, onBack }) {
         <div className="row" style={{ gap: 'var(--s2)' }}>
           {badges.map((b) => (
             <span key={b.at} className={`chip${day > b.at ? ' chip--accent' : ''}`}>
-              {day > b.at ? '✓ ' : ''}{b.label}
+              {day > b.at && <Icon name="check" size={14} />}{b.label}
             </span>
           ))}
         </div>
       </div>
 
       <section className="stack stack--tight">
-        <div className="section-title">비엔나의 밤 — 지금 어디를 걷고 있나</div>
-        <div className="stack stack--tight">
-          {NIGHT_STOPS.map((s) => {
-            const start = (s.cycle - 1) * 10 + 1
-            const passed = day > s.cycle * 10
-            const current = !passed && day >= start
-            return (
-              <div
-                className="night-stop"
-                key={s.cycle}
-                style={{ opacity: passed || current ? 1 : 0.45 }}
-              >
-                <span className={`night-stop__dot${passed ? ' is-passed' : ''}${current ? ' is-current' : ''}`} />
-                <span className="night-stop__place">
-                  {s.place}
-                  {current && <span className="chip chip--accent" style={{ marginLeft: 8 }}>지금 여기</span>}
-                </span>
-                <span className="hint">{passed ? '✓' : current ? s.note : `${start}일~`}</span>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="stack stack--tight">
-        <div className="section-title">유닛 지도 — 색이 채워지는 것이 실력이다</div>
+        <div className="section-title">배운 유닛 25개</div>
         <div className="umap">
           {units.map((u) => {
             const s = plan.unitSrs?.[u.id]
@@ -183,16 +152,16 @@ export default function GrowthPart({ state, onBack }) {
           })}
         </div>
         <p className="hint" style={{ textAlign: 'left' }}>
-          새싹 → 자람 → 뿌리 → 내 것. 복습에서 전부 맞히면 다음 단계로,
-          틀리면 한 단계 내려와 다음 날 다시 돌아옵니다.
+          색이 진할수록 오래 기억한 유닛이에요. 새싹, 자람, 뿌리, 내 것 순서로
+          올라가고, 복습에서 틀리면 한 단계 내려와 다음 날 다시 나와요.
         </p>
       </section>
 
       <section className="stack stack--tight">
-        <div className="section-title">관문 점수</div>
+        <div className="section-title">시험 점수</div>
         {gates.length === 0 ? (
           <p className="hint" style={{ textAlign: 'left' }}>
-            아직 관문 시험 전입니다. 매 사이클 7일차에 지금까지 전 범위로 시험을 봅니다.
+            아직 시험 전이에요. 열흘마다 7일째에 지금까지 배운 것으로 시험을 봐요.
           </p>
         ) : (
           <div className="stack stack--tight">
@@ -221,14 +190,13 @@ export default function GrowthPart({ state, onBack }) {
 
       {(plan.quotes?.length ?? 0) > 0 && (
         <section className="stack stack--tight">
-          <div className="section-title">모은 대사 — 하루에 한 줄씩</div>
+          <div className="section-title">모은 대사</div>
           <div className="quotes">
             {[...plan.quotes].reverse().map((q) => (
               <div className="quote-card" key={q.day}>
-                <div className="scene__meta">Day {q.day}</div>
-                <p className="quote-card__en">“{q.en}”</p>
+                <div className="quote-card__meta">{q.day}일차{q.speaker ? ` · ${q.speaker}` : ''}</div>
+                <p className="quote-card__en" lang="en">{q.en}</p>
                 <div className="quote-card__ko">{q.ko}</div>
-                {q.speaker && <div className="scene__speaker">— {q.speaker}</div>}
               </div>
             ))}
           </div>
@@ -249,7 +217,7 @@ export default function GrowthPart({ state, onBack }) {
       </section>
 
       <section className="stack stack--tight">
-        <div className="section-title">can-do 사다리 — 도달하면 할 수 있어야 하는 것</div>
+        <div className="section-title">단계마다 할 수 있게 되는 것</div>
         {CAN_DO.map((c) => {
           const reached = day > c.day
           const current = !reached && CAN_DO.find((x) => day <= x.day) === c
@@ -261,7 +229,7 @@ export default function GrowthPart({ state, onBack }) {
               className="panel stack stack--tight"
               key={c.day}
               style={{
-                borderColor: current ? 'var(--accent-border)' : undefined,
+                boxShadow: current ? 'inset 0 0 0 2px var(--accent)' : undefined,
                 opacity: reached || current ? 1 : 0.55,
               }}
             >
@@ -269,15 +237,15 @@ export default function GrowthPart({ state, onBack }) {
                 <b>{c.phase}</b>
                 <span className={`chip${reached ? ' chip--accent' : ''}`}>
                   {rec
-                    ? `자가 점검 ${canCount}/${rec.length}`
+                    ? `스스로 점검 ${canCount}/${rec.length}`
                     : reached
-                      ? '✓ 지나옴'
+                      ? '지나왔어요'
                       : `${c.day}일차까지`}
                 </span>
               </div>
               {c.items.map((it, i) => (
-                <p key={it} style={{ margin: 0, fontSize: 14 }}>
-                  {rec ? (rec[i] ? '✓ ' : '◦ 아직 — ') : '· '}
+                <p key={it} style={{ margin: 0, fontSize: 15, color: 'var(--text-dim)' }}>
+                  {rec && <b style={{ color: rec[i] ? 'var(--good)' : 'var(--text-faint)' }}>{rec[i] ? '할 수 있어요 · ' : '아직이에요 · '}</b>}
                   {it}
                 </p>
               ))}

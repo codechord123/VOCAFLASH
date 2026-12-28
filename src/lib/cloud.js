@@ -105,7 +105,7 @@ let onMerged = () => {}
 async function boot() {
   if (fb) return fb
   const cfg = readConfig()
-  if (!cfg) throw new Error('Firebase 설정이 없습니다')
+  if (!cfg) throw new Error('Firebase 설정이 없어요')
   const [appMod, authMod, fsMod] = await Promise.all([
     import('firebase/app'),
     import('firebase/auth'),
@@ -121,7 +121,7 @@ async function boot() {
 
 function docRef() {
   const uid = fb.auth.currentUser?.uid
-  if (!uid) throw new Error('로그인이 필요합니다')
+  if (!uid) throw new Error('로그인이 필요해요')
   return fb.fsMod.doc(fb.db, 'users', uid, 'vocaflash', 'state')
 }
 
@@ -321,7 +321,7 @@ export function packDoc(state, words, wordsAt) {
   }
   if (size() > DOC_LIMIT) {
     throw new Error(
-      `기록이 커서 클라우드 문서 한 장(1MB)에 담기지 않습니다 (${Math.round(size() / 1024)}KB). 설정에서 내보내기로 백업해 두세요.`
+      `기록이 커서 클라우드 문서 한 장(1MB)에 담기지 않아요 (${Math.round(size() / 1024)}KB). 설정에서 내보내기로 백업해 두세요.`
     )
   }
   return {
@@ -337,14 +337,14 @@ export function packDoc(state, words, wordsAt) {
 function friendly(err) {
   const code = err?.code ?? ''
   if (code.includes('unauthorized-domain'))
-    return '이 주소가 Firebase에 등록되어 있지 않습니다 — Authentication → 설정 → 승인된 도메인에 이 사이트 주소를 추가하세요.'
+    return '이 주소가 Firebase에 등록되어 있지 않아요 — Authentication → 설정 → 승인된 도메인에 이 사이트 주소를 추가하세요.'
   if (code.includes('permission-denied'))
-    return 'Firestore 규칙이 막고 있습니다 — 설정 화면의 [vocaflash] 블록을 규칙에 추가하고 게시했는지 확인하세요.'
+    return 'Firestore 규칙이 막고 있어요 — 설정 화면의 [vocaflash] 블록을 규칙에 추가하고 게시했는지 확인하세요.'
   if (code.includes('api-key') || code.includes('invalid-api-key'))
-    return 'Firebase 설정의 apiKey가 맞지 않습니다 — 설정을 다시 붙여 넣으세요.'
+    return 'Firebase 설정의 apiKey가 맞지 않아요 — 설정을 다시 붙여 넣으세요.'
   if (code.includes('operation-not-allowed'))
-    return 'Google 로그인이 꺼져 있습니다 — Authentication → 로그인 방법에서 Google을 켜세요.'
+    return 'Google 로그인이 꺼져 있어요 — Authentication → 로그인 방법에서 Google을 켜세요.'
   if (code.includes('unavailable') || code.includes('network'))
-    return '네트워크에 닿지 않습니다. 연결되면 다시 시도합니다.'
+    return '네트워크에 닿지 않아요. 연결되면 다시 시도해요.'
   return err?.message ?? String(err)
 }

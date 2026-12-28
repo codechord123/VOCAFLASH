@@ -590,14 +590,14 @@ export function startSession(state) {
       ...plan,
       session: {
         day: plan.day, idx: 0, right: 0, total: 0, wrong: [], review: {}, speak: [],
-        combo: 0, bestCombo: 0, retries: [],
+        combo: 0, bestCombo: 0, retries: [], secs: 0,
       },
     },
   }
 }
 
 /** 원자 하나를 마치고 다음으로. 채점이 있었으면 결과를 싣는다. */
-export function advanceSession(state, { correct = null, wrongRef = null, reviewUnit = null, speak = null, retryIdx = null } = {}) {
+export function advanceSession(state, { correct = null, wrongRef = null, reviewUnit = null, speak = null, retryIdx = null, secs = 0 } = {}) {
   const s = state.plan?.session
   if (!s) return state
   // 복습 문항이면 유닛별 성적을 따로 모은다 — 승급·강등의 판정 재료다
@@ -620,6 +620,8 @@ export function advanceSession(state, { correct = null, wrongRef = null, reviewU
       session: {
         ...s,
         idx: s.idx + 1,
+        // 실제로 걸린 시간 — 켜 두고 자리를 비운 것은 세지 않는다(한 화면 10분까지)
+        secs: (s.secs ?? 0) + Math.min(600, Math.max(0, Math.round(secs))),
         right: s.right + (correct === true ? 1 : 0),
         total: s.total + (correct === null ? 0 : 1),
         combo,
@@ -664,16 +666,55 @@ const ATOM_SECS = {
   anchor: 30, rule: 30, points: 40, example: 25, recall: 40,
   'quiz-choice': 25, 'quiz-listen': 25, 'quiz-order': 35, 'quiz-dictation': 40,
   produce: 90, recite: 45, shadow: 70, cando: 40, recap: 20,
-  read: 360,
 }
 
-/** 남은 원자들의 어림 시간(초). 단어 스와이프는 카드 수에 비례한다. */
+/**
+ * Before Sunrise 장별 낱말 수. 장마다 59~1,288낱말로 스무 배 넘게 차이가
+ * 나는데 읽기를 무조건 6분으로 셌다 — 30초짜리 장에도, 10분짜리 장에도
+ * '6분'이라고 했다. 원문은 읽기 탭을 열 때 받으므로 숫자만 여기 둔다
+ * (tests/home.test.js가 원문과 맞는지 본다).
+ */
+export const CHAPTER_WORDS = {
+  1: 220, 2: 870, 2.5: 700, 3: 462, 4: 445, 5: 1098, 6: 235, 7: 263, 8: 838, 9: 636, 10: 117, 11: 444,
+  12: 1085, 13: 1112, 14: 1288, 15: 763, 16: 141, 17: 481, 18: 204, 19: 661, 20: 179, 21: 223, 22: 365, 23: 59,
+}
+const READ_WPM = 130
+const REREAD_WPM = 170
+
+/** 읽기 한 번의 어림 시간(초) — 장 길이로. 마무리 날은 챕터 퀴즈까지. */
+export function readSecs({ chapter, reread = false, deep = false }) {
+  const words = CHAPTER_WORDS[chapter] ?? 500
+  return 20 + (words / (reread ? REREAD_WPM : READ_WPM)) * 60 + (deep ? 120 : 0)
+}
+
+/** 원자 하나의 어림 시간(초). 단어는 남은 카드 수에 비례한다. */
+function atomSecs(a, swipeCards) {
+  if (a.type === 'swipe') return swipeCards * 7
+  if (a.type === 'read') return readSecs(a)
+  return a.quick ? 40 : ATOM_SECS[a.type] ?? 30
+}
+
+/** 남은 원자들의 어림 시간(초). */
 export function remainingSecs(atoms, idx, { swipeCards = 0 } = {}) {
-  let secs = 0
-  for (const a of atoms.slice(idx)) {
-    secs += a.type === 'swipe' ? swipeCards * 7 : a.quick ? 40 : ATOM_SECS[a.type] ?? 30
-  }
-  return secs
+  return atoms.slice(idx).reduce((n, a) => n + atomSecs(a, swipeCards), 0)
+}
+
+const PART_OF = { warmup: 'review', 'review-head': 'review', expr: 'expr', 'quiz-dictation': 'expr', swipe: 'words', read: 'read', recap: 'read' }
+const PART_ORDER = ['review', 'main', 'expr', 'words', 'read']
+
+/**
+ * 하루 수업을 다섯 마디로 — 복습 · 오늘 배울 것 · 표현 · 단어 · 읽기.
+ * 홈의 마디 막대가 쓴다. 폭은 걸리는 시간, 채움은 어디까지 했는지.
+ */
+export function dayParts(atoms, idx = 0, { swipeCards = 0 } = {}) {
+  const parts = new Map(PART_ORDER.map((id) => [id, { id, secs: 0, done: 0, total: 0 }]))
+  atoms.forEach((a, i) => {
+    const p = parts.get(a.reviewUnit && !a.blind ? 'review' : PART_OF[a.type] ?? 'main')
+    p.secs += atomSecs(a, swipeCards)
+    p.total += 1
+    if (i < idx) p.done += 1
+  })
+  return [...parts.values()].filter((p) => p.secs > 0)
 }
 
 /** 잠시 멈춤 — 진행(idx)은 그대로 두고 개요 화면으로 돌아간다. */

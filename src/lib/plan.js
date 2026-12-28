@@ -62,11 +62,27 @@ export function unitLabel(id) {
 
 /** 사이클 날의 이름 — 표의 kind를 사람이 읽는 말로. */
 export const DAY_KIND_LABELS = {
-  learn: '배움',
+  learn: '배우는 날',
   test: '관문 시험',
-  fluency: '유창성',
-  produce: '말하기',
-  milestone: '마일스톤',
+  fluency: '빠르게 읽고 말하기',
+  produce: '배운 것 말하기',
+  milestone: '열흘 마무리',
+}
+
+/** 오늘이 어떤 날인지 한마디로 — 홈의 인사말과 내일 예고가 쓴다. */
+export function dayMood(row) {
+  if (row.kind === 'test') return '실력을 확인하는 날'
+  if (row.kind === 'fluency') return '아는 것을 빠르게 쓰는 날'
+  if (row.kind === 'produce') return '배운 걸 입으로 꺼내는 날'
+  if (row.kind === 'milestone') return '열흘을 마무리하는 날'
+  return ['새로운 걸 배우는 날', '배운 걸 써먹는 날', '내 것으로 만드는 날'][(row.step ?? 1) - 1] ?? '새로운 걸 배우는 날'
+}
+
+/** 오늘 수업의 이름 — '문법 5 · …' 또는 '관문 시험'. */
+export function dayTitle(row) {
+  return row.kind === 'learn' && row.unit
+    ? `${row.unit.kind === 'syntax' ? '구문' : '문법'} ${row.unit.no} · ${row.unit.title}`
+    : DAY_KIND_LABELS[row.kind]
 }
 
 /**
@@ -109,7 +125,7 @@ export function dayPlan(day) {
   } else if (kind === 'test') {
     main = {
       label: `관문 시험 — 지금까지 전 범위`,
-      hint: '교차 출제 · 힌트 없음. 결과가 복습 간격을 조정합니다',
+      hint: '교차 출제 · 힌트 없음. 결과가 복습 간격을 조정해요',
       tab: 'today',
       auto: null,
     }
@@ -130,7 +146,7 @@ export function dayPlan(day) {
   } else {
     main = {
       label: `${cycle}사이클 마무리 — 약점 되잡기`,
-      hint: '새싹으로 남은 유닛을 다지고, 챕터 퀴즈로 닫습니다',
+      hint: '새싹으로 남은 유닛을 다지고, 챕터 퀴즈로 닫아요',
       tab: 'today',
       auto: null,
     }
@@ -164,10 +180,10 @@ export function dayPlan(day) {
         id: 'read',
         label: reread ? `${chapterLabel(chapter)}장 재독 — 빠르게` : `${chapterLabel(chapter)}장 회독`,
         hint: aligned
-          ? '오늘 유닛의 앵커 장면이 이 챕터에 있습니다'
+          ? '오늘 유닛의 앵커 장면이 이 챕터에 있어요'
           : reread
             ? '이미 읽은 챕터 — 사전 없이 속도를 올려서'
-            : '다 읽고 읽음을 누르면 체크됩니다',
+            : '다 읽고 읽음을 누르면 체크돼요',
         tab: 'read',
         chapter,
         auto: 'read-today',

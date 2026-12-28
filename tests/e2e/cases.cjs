@@ -1,27 +1,64 @@
 // 화면 테스트의 장면들. 각 장면은 저장본을 심어 필요한 화면을 바로 연다.
 module.exports = {
-  async '오늘 화면과 탭'({ open, ok, shot }) {
-    const { ctx, page } = await open({ plan: { day: 2, checks: {}, history: { 1: Date.now() } } })
-    const tabs = (await page.locator('.topbar .tabs .tab').allTextContents()).map((t) => t.replace(/\d+/g, ''))
-    ok(tabs.join('|') === '오늘|단어|읽기|자료실', `상단 탭: ${tabs.join(' | ')}`)
-    ok((await page.locator('.today-steps').innerText()).includes('써먹기'), '2일차 차례표에 써먹기')
+  async '홈과 아래 탭'({ open, ok, shot }) {
+    const day = 86400000
+    const { ctx, page } = await open({ plan: { day: 4, checks: {}, history: { 1: Date.now() - 3 * day, 2: Date.now() - 2 * day, 3: Date.now() - day } } })
+    const tabs = await page.locator('.tabbar__tab > span:not(.tabbar__badge)').allTextContents()
+    ok(tabs.join('|') === '홈|단어|읽기|전체', `아래 탭: ${tabs.join(' | ')}`)
+    ok((await page.locator('.home__hello').innerText()).includes('4일차'), '몇 일차인지')
+    await page.waitForFunction(() => /약 \d+분/.test(document.querySelector('.card__top')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {})
+    ok(/약 \d+분/.test(await page.locator('.card__top').first().innerText()), `수업 카드에 걸리는 시간: ${(await page.locator('.card__top').first().innerText()).replace(/\n+/g, ' ')}`)
+    ok((await page.locator('.parts__one').count()) >= 4, '수업의 마디가 보임')
+    ok((await page.locator('.card__top').nth(1).innerText()).includes('3일 연속'), '사흘을 이어 왔으면 3일 연속')
+    ok((await page.locator('.week .is-done').count()) === 3, '최근 7일에 사흘이 칠해짐')
     await shot(page, 'today')
+    // 덧여는 화면 — 열고, 뒤로 오면 홈
+    for (const name of ['오답 노트', '100일 커리큘럼']) {
+      await page.locator('.rows__row', { hasText: name }).click()
+      await page.waitForTimeout(150)
+      ok((await page.locator('.topbar__title').innerText()) === name, `${name} 열림`)
+      await page.locator('button[aria-label="뒤로"]').click()
+      await page.waitForTimeout(150)
+    }
+    ok((await page.locator('.home__hello').count()) === 1, '뒤로 오면 홈')
     await ctx.close()
   },
 
-  async '수업 머리줄 — 남은 시간과 이전'({ open, ok }) {
+  async '수업 머리줄 — 남은 시간 · 이전 · 나가기'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 1, checks: {}, history: {} } })
-    await page.locator('button', { hasText: '수업 시작' }).click()
+    await page.locator('button', { hasText: '수업 시작하기' }).click()
     await page.waitForTimeout(1200)
-    const hint = () => page.evaluate(() => document.querySelector('header .hint')?.textContent)
-    const h0 = await hint()
+    const left = () => page.locator('.lesson__left').getAttribute('aria-label')
+    const h0 = await left()
     ok(/약 \d+분 남음/.test(h0), `머리줄: ${h0}`)
-    ok((await page.locator('button', { hasText: '← 이전' }).count()) === 0, '첫 화면에는 이전 없음')
+    ok(!(await page.locator('.tabbar').isVisible()), '수업 중에는 아래 탭이 없음')
+    ok((await page.locator('button[aria-label="이전 화면"]').count()) === 0, '첫 화면에는 이전 없음')
     await page.locator('.btn--primary.btn--block').last().click()
     await page.waitForTimeout(300)
-    await page.locator('button', { hasText: '← 이전' }).click()
+    await page.locator('button[aria-label="이전 화면"]').click()
     await page.waitForTimeout(300)
-    ok((await hint()) === h0, '이전으로 돌아옴')
+    ok((await left()) === h0, '이전으로 돌아옴')
+    await page.locator('.btn--primary.btn--block').last().click()
+    await page.waitForTimeout(300)
+    await page.locator('button[aria-label^="나가기"]').click()
+    await page.waitForTimeout(300)
+    ok(await page.locator('.tabbar').isVisible(), '나가면 아래 탭이 돌아옴')
+    ok((await page.locator('button', { hasText: '이어서 하기' }).count()) === 1, '하던 수업은 이어서 할 수 있음')
+    await ctx.close()
+  },
+
+  async '수업 끝 — 결과와 다음 날'({ open, ok, shot, title }) {
+    const now = Date.now()
+    const { ctx, page } = await open({ plan: { day: 2, checks: {}, history: { 1: now - 86400000 }, session: { day: 2, idx: 999, right: 9, total: 10, wrong: [], review: {}, speak: [{ kind: 'shadow', en: 'a', ko: 'b', grade: 'green' }], combo: 0, bestCombo: 4, retries: [], warmupIds: [], secs: 600 } } })
+    await page.waitForTimeout(500)
+    ok((await title(page)) === '수업 끝', '마지막 화면은 결과')
+    const txt = (await page.locator('main').innerText()).replace(/\n+/g, ' ')
+    ok(/2일차 끝! 2일 연속이에요/.test(txt), '오늘까지 이어 센 날 수')
+    ok(/90%/.test(txt) && /1문장/.test(txt) && /10분/.test(txt), '정답률 · 말한 문장 · 걸린 시간')
+    await shot(page, 'done')
+    await page.locator('button', { hasText: '홈으로' }).click()
+    await page.waitForTimeout(400)
+    ok((await page.locator('.home__hello').innerText()).includes('3일차'), '다음 날로 넘어감')
     await ctx.close()
   },
 
@@ -32,7 +69,7 @@ module.exports = {
     for (let idx = 2; idx < 22 && n < 8; idx += 1) {
       const { ctx, page } = await openAt(1, idx)
       const bank = page.locator('.quiz__bank .quiz__piece')
-      if ((await bank.count()) === 2 && !(await page.locator('.quiz__slot').count())) {
+      if ((await page.locator('.picks').count()) && (await bank.count()) === 2) {
         n += 1
         await bank.first().click()
         await page.waitForTimeout(150)
@@ -59,7 +96,7 @@ module.exports = {
         const before = await page.locator('main').innerText()
         ok(!/상태를 말하는 동사|지금 이 순간|늘 그런 일|습관을 말할 때|지금 통화 중/.test(before), '답하기 전에는 꼬리표가 없음')
         await shot(page, 'spot')
-        await page.locator('button', { hasText: '틀린 곳 없음' }).click()
+        await page.locator('button', { hasText: '틀린 곳 없어요' }).click()
         await page.waitForTimeout(200)
         ok((await page.locator('.quiz__verdict').count()) === 1, '판정이 나옴')
       }
@@ -76,8 +113,8 @@ module.exports = {
       const { ctx, page } = await openAt(1, idx, { state: { progress } })
       if ((await title(page)).includes('뜻 보고 말하기')) {
         flipped = true
-        const txt = await page.locator('.panel').first().innerText()
-        ok(/[가-힣]/.test(txt.split('\n')[0]) && /_/.test(txt), `앞면이 뜻 + 뼈대: ${txt.replace(/\n+/g, ' / ').slice(0, 50)}`)
+        const txt = await page.locator('.scr__body').innerText()
+        ok(/[가-힣]/.test(txt.split('\n').filter(Boolean)[1] ?? '') && /_/.test(txt), `앞면이 뜻 + 뼈대: ${txt.replace(/\n+/g, ' / ').slice(0, 50)}`)
       }
       await ctx.close()
     }
@@ -139,11 +176,12 @@ module.exports = {
         await shot(page, 'echo')
         await page.locator('button', { hasText: '따라 말했어요' }).click()
         await page.waitForTimeout(200)
-        ok((await title(page)).includes('안 보고 말하기'), '다음은 안 보고 말하기')
-        ok((await page.locator('.panel .read').count()) === 0, '영어 문장이 가려짐')
-        await page.locator('button', { hasText: '원문 대조' }).click()
+        const said = (await page.evaluate(() => window.__spoken))[0]
+        ok((await title(page)).includes('뜻만 보고 말하기'), '다음은 뜻만 보고 말하기')
+        ok(!(await page.locator('main').innerText()).includes(said), '영어 문장이 가려짐')
+        await page.locator('button', { hasText: '말해 봤어요' }).click()
         await page.waitForTimeout(200)
-        ok((await page.locator('.panel .read').count()) === 1, '말한 뒤 원문이 보임')
+        ok((await page.locator('main').innerText()).includes(said), '말한 뒤 원문이 보임')
       }
       await ctx.close()
     }
@@ -166,21 +204,22 @@ module.exports = {
     let seen = false
     for (let idx = 2; idx < 10 && !seen; idx += 1) {
       const { ctx, page } = await openAt(7, idx)
-      if ((await title(page)) !== '빈칸을 직접 채우세요') { await ctx.close(); continue }
+      if ((await title(page)) !== '빈칸 채우기') { await ctx.close(); continue }
       seen = true
       const tiles = await page.locator('.quiz__bank .quiz__piece').allTextContents()
       ok(tiles.length >= 4, `조각 ${tiles.length}개: ${tiles.join(', ')}`)
       ok((await page.locator('.chip', { hasText: '복습' }).count()) === 0, '시험 문항에는 유닛 꼬리표가 없음')
       ok((await page.locator('button', { hasText: '확인' }).isDisabled()), '조각을 올리기 전에는 확인할 수 없음')
+      ok((await page.locator('.quiz__tag').count()) === 0, '답하기 전에는 꼬리표가 없음')
       await shot(page, 'fill')
       // 형태가 틀린 조합을 올리면 오답이고, 원래 문항이 오답으로 남는다
-      const sentence = await page.locator('p.read').innerText()
+      const sentence = await page.locator('.say').first().innerText()
       const fake = tiles.find((t) => ['needs', 'is', 'uses', 'was'].includes(t))
       await page.locator('.quiz__bank .quiz__piece', { hasText: new RegExp(`^${fake}$`) }).click()
       await page.locator('button', { hasText: '확인' }).click()
       await page.waitForTimeout(200)
       ok((await page.locator('.quiz__verdict.is-wrong').count()) === 1, `틀린 조합은 오답: ${sentence.replace(/\n/g, ' ')}`)
-      ok((await title(page)) !== '빈칸을 직접 채우세요', `답한 뒤에 꼬리표가 보임: ${await title(page)}`)
+      ok((await page.locator('.quiz__tag').count()) === 1, `답한 뒤에 꼬리표가 보임: ${await page.locator('.quiz__tag').innerText()}`)
       await page.locator('button', { hasText: '다음' }).click()
       await page.waitForTimeout(300)
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('script-study.v1')).plan.session)
@@ -209,27 +248,54 @@ module.exports = {
     await ctx.setOffline(true)
     await page.reload({ waitUntil: 'load' })
     await page.waitForTimeout(800)
-    ok((await page.locator('.topbar .tabs .tab').count()) === 4, '인터넷이 끊겨도 앱이 열림')
-    // 끊긴 채로 수업을 시작하고, 한 번도 안 연 화면(자료실 → 문법)도 연다
-    await page.locator('button', { hasText: '수업 시작' }).click()
+    ok((await page.locator('.tabbar__tab').count()) === 4, '인터넷이 끊겨도 앱이 열림')
+    // 끊긴 채로 수업을 시작하고, 한 번도 안 연 화면(전체 → 문법)도 연다
+    await page.locator('button', { hasText: '수업 시작하기' }).click()
     await page.waitForTimeout(1200)
-    ok(/약 \d+분 남음/.test(await page.locator('header .hint').first().innerText()), '끊긴 채로 수업이 시작됨')
-    await page.locator('.topbar .tab', { hasText: '자료실' }).click()
-    await page.waitForTimeout(800)
-    await page.locator('.subtabs[aria-label="자료실"] .tab', { hasText: '문법' }).click()
+    ok(/약 \d+분 남음/.test(await page.locator('.lesson__left').getAttribute('aria-label')), '끊긴 채로 수업이 시작됨')
+    await page.locator('button[aria-label^="나가기"]').click()
+    await page.locator('.tabbar__tab', { hasText: '전체' }).click()
+    await page.locator('.rows__row', { hasText: '문법' }).click()
     await page.waitForTimeout(1000)
     ok((await page.locator('main').innerText()).length > 100, '끊긴 채로 처음 여는 화면도 열림')
     await ctx.close()
   },
 
-  async '자료실'({ open, ok }) {
+  async '전체 메뉴'({ open, ok }) {
     const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
-    await page.locator('.topbar .tab', { hasText: '자료실' }).click()
-    await page.waitForTimeout(1000)
-    ok((await page.locator('.subtabs[aria-label="자료실"] .tab[aria-selected="true"]').textContent()) === '구문독해', '기본 칸은 구문독해')
-    await page.locator('.subtabs[aria-label="자료실"] .tab', { hasText: '문법' }).click()
-    await page.waitForTimeout(1000)
-    ok((await page.locator('main').innerText()).length > 100, '문법 칸이 그려짐')
+    const goAll = () => page.locator('.tabbar__tab', { hasText: '전체' }).click()
+    for (const name of ['구문독해', '문법', '성장 기록', '오답 노트', '100일 커리큘럼', '설정']) {
+      await goAll()
+      await page.locator('.rows__row', { hasText: name }).click()
+      await page.waitForTimeout(700)
+      ok((await page.locator('.topbar__title').innerText()) === name && (await page.locator('main').innerText()).length > 25, `${name} 화면이 그려짐`)
+      ok((await page.locator('.tabbar__tab[aria-selected="true"]').innerText()).trim() === '전체', '아래 탭은 전체에 머묾')
+      await page.locator('button[aria-label="뒤로"]').click()
+      await page.waitForTimeout(100)
+      ok((await page.locator('.rows__row').count()) === 6, '뒤로 오면 전체 메뉴')
+    }
+    await ctx.close()
+  },
+
+  async '단어 카드'({ open, ok, shot }) {
+    const { ctx, page } = await open({ plan: { day: 3, checks: {}, history: {} } })
+    await page.locator('.tabbar__tab', { hasText: '단어' }).click()
+    await page.locator('button', { hasText: '시작하기' }).click()
+    await page.waitForTimeout(300)
+    ok(!(await page.locator('.tabbar').isVisible()), '카드를 넘길 때는 아래 탭이 없음')
+    ok(/^1 \/ \d+$/.test(await page.locator('.lesson__left').innerText()), `몇 장째인지: ${await page.locator('.lesson__left').innerText()}`)
+    await page.locator('.flashcard').click()
+    await page.waitForTimeout(150)
+    ok((await page.locator('.flashcard__meaning').count()) === 1, '누르면 뜻이 보임')
+    await shot(page, 'card')
+    await page.locator('button', { hasText: '알아요' }).click()
+    await page.waitForTimeout(500)
+    ok(/^2 \//.test(await page.locator('.lesson__left').innerText()), '알아요를 누르면 다음 카드')
+    const box = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('script-study.v1')).progress ?? {})[0]?.reviewCount)
+    ok(box === 1, '넘긴 결과가 저장됨')
+    await page.locator('button[aria-label="나가기"]').click()
+    await page.waitForTimeout(200)
+    ok(await page.locator('.tabbar').isVisible(), '나가면 단어 화면')
     await ctx.close()
   },
 }

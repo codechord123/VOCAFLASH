@@ -127,11 +127,9 @@ export default function Curriculum({ cards, commit, curriculum, reads, plan, ini
   return (
     <div className="stack stack--loose">
       <header className="stack stack--tight">
-        <h1>구문독해 — 4막 13유닛</h1>
         <p className="hint">
-          비포 선라이즈의 대사를 앵커 삼아 영어의 뼈대를 세웁니다. 유닛
-          하나 = 앵커 장면 + 규칙 + 어휘 + 퀴즈. 퀴즈를 마치면 그 유닛의
-          카드가 복습 덱에 들어갑니다.
+          비포 선라이즈의 대사로 영어 문장의 뼈대를 익혀요. 퀴즈를 마치면 그
+          유닛의 단어가 복습에 들어가요.
         </p>
       </header>
 
@@ -144,7 +142,7 @@ export default function Curriculum({ cards, commit, curriculum, reads, plan, ini
         </div>
         <div className="tile">
           <div className="tile__value">{vocabData.words.length}</div>
-          <div className="tile__label">배정 어휘</div>
+          <div className="tile__label">단어</div>
         </div>
         <div className="tile">
           <div className="tile__value">{quizData.quizzes.length}</div>
@@ -172,12 +170,10 @@ export default function Curriculum({ cards, commit, curriculum, reads, plan, ini
                   window.scrollTo({ top: 0 })
                 }}
                 style={{
-                  padding: 'var(--s3) var(--s4)',
                   textAlign: 'left',
                   cursor: 'pointer',
                   font: 'inherit',
                   color: 'inherit',
-                  borderColor: done ? 'var(--accent-border)' : undefined,
                 }}
               >
                 <div className="row row--between">

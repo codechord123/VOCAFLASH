@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Swipe from './Swipe.jsx'
 import { koToEnClue } from '../lib/clue.js'
+import Icon from './Icon.jsx'
 
 // 오답 노트 — 틀린 것이 전부 모이는 한 권.
 //
@@ -13,7 +14,7 @@ import { koToEnClue } from '../lib/clue.js'
 // 것이라, 극복한 것을 세어 주고 흔들리는 것을 먼저 꺼내 준다.
 
 const STAGE = (box) => (box >= 5 ? 'done' : box >= 3 ? 'mid' : 'weak')
-const STAGE_LABEL = { weak: '흔들림', mid: '익혀 가는 중', done: '극복' }
+const STAGE_LABEL = { weak: '아직', mid: '익히는 중', done: '알게 됨' }
 
 /** 카드 → 오답 노트의 묶음 이름 */
 function groupOf(c) {
@@ -30,18 +31,18 @@ function groupOf(c) {
 
 const GROUP_ORDER = ['문법', '구문', '말하기', '챕터 퀴즈', '단어·표현', '담은 문장']
 const GROUP_HINT = {
-  문법: '문법 연습·수업·관문에서 틀린 문항',
-  구문: '구문 퀴즈·수업·관문에서 틀린 문항',
-  말하기: "말하기·암송에서 '못 했다'로 자평한 문장",
-  '챕터 퀴즈': '원문 챕터 퀴즈에서 틀린 빈칸·배열',
-  '단어·표현': '스와이프에서 모름으로 넘긴 적이 있는 것',
-  '담은 문장': '문장 복습에서 모름으로 넘긴 적이 있는 것',
+  문법: '수업·연습·시험에서 틀린 문제',
+  구문: '수업·퀴즈·시험에서 틀린 문제',
+  말하기: '못 했다고 고른 문장',
+  '챕터 퀴즈': '장 끝 퀴즈에서 틀린 문제',
+  '단어·표현': '모르겠다고 넘긴 적이 있는 것',
+  '담은 문장': '모르겠다고 넘긴 적이 있는 것',
 }
 
 const order = (list) =>
   [...list].sort((a, b) => a.box - b.box || b.lapseCount - a.lapseCount || a.dueAt - b.dueAt)
 
-export default function MistakeNote({ cards, settings, commit, onBack }) {
+export default function MistakeNote({ cards, settings, commit }) {
   const [filter, setFilter] = useState('weak') // weak | mid | done | all
   const [openGroup, setOpenGroup] = useState(null)
   const [swiping, setSwiping] = useState(null)
@@ -85,19 +86,12 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
 
   return (
     <div className="stack stack--loose">
-      {onBack && (
-        <header className="row row--between">
-          <h1>오답 노트</h1>
-          <button className="btn btn--ghost btn--sm" onClick={onBack}>← 오늘로</button>
-        </header>
-      )}
-
       {all.length === 0 ? (
         <div className="empty">
-          <div className="empty__icon">✓</div>
-          <div className="empty__title">아직 틀린 것이 없습니다</div>
+          <div className="empty__icon"><Icon name="check" size={30} /></div>
+          <div className="empty__title">아직 틀린 것이 없어요</div>
           <p className="empty__body">
-            수업·연습·퀴즈에서 틀리거나 단어를 모름으로 넘기면 여기에 모입니다.
+            수업이나 퀴즈에서 틀린 문제, 모르겠다고 넘긴 단어가 여기에 모여요.
           </p>
         </div>
       ) : (
@@ -106,15 +100,15 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
             <div className="mnote__stats">
               <div className="mnote__stat is-weak">
                 <b>{counts.weak}</b>
-                <span>흔들림</span>
+                <span>아직</span>
               </div>
               <div className="mnote__stat is-mid">
                 <b>{counts.mid}</b>
-                <span>익혀 가는 중</span>
+                <span>익히는 중</span>
               </div>
               <div className="mnote__stat is-done">
                 <b>{counts.done}</b>
-                <span>극복</span>
+                <span>알게 됨</span>
               </div>
             </div>
             <div className="progress">
@@ -124,23 +118,23 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
               />
             </div>
             <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-              틀린 것 {all.length}개 중 {counts.done}개를 극복했습니다. 맞힐 때마다 간격이
-              벌어지고, 다섯 번째 상자에 들어가면 극복입니다.
+              맞힐 때마다 다음에 만나는 날이 멀어져요. 다섯 번 이어서 맞히면
+              알게 된 것으로 세요.
             </p>
           </div>
 
           {weakAll.length > 0 && (
             <button className="btn btn--primary btn--block" onClick={() => setSwiping(weakAll)}>
-              흔들리는 것 {weakAll.length}개 몰아서 넘기기
+              아직인 것 {weakAll.length}개 다시 보기
             </button>
           )}
 
           <nav className="subtabs" role="tablist" aria-label="오답 노트 거르기">
             {[
-              ['weak', `흔들림 ${counts.weak}`],
-              ['mid', `익혀 가는 중 ${counts.mid}`],
-              ['done', `극복 ${counts.done}`],
-              ['all', `전체 ${all.length}`],
+              ['weak', '아직'],
+              ['mid', '익히는 중'],
+              ['done', '알게 됨'],
+              ['all', '전체'],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -155,7 +149,7 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
           </nav>
 
           {groups.length === 0 && (
-            <p className="hint">이 칸은 비어 있습니다.</p>
+            <p className="hint">여기는 비어 있어요.</p>
           )}
 
           <section className="stack stack--tight">
@@ -170,7 +164,7 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
                       aria-expanded={isOpen}
                     >
                       <span className="list__title">
-                        {g.name} <span className="hint">{g.cards.length}</span> {isOpen ? '▴' : '▾'}
+                        {g.name} <span className="hint">{g.cards.length}</span> <Icon name="chevron" size={15} className={`cmap__fold${isOpen ? ' is-open' : ''}`} />
                       </span>
                       <span className="list__meta">{GROUP_HINT[g.name]}</span>
                     </button>
@@ -184,7 +178,7 @@ export default function MistakeNote({ cards, settings, commit, onBack }) {
                         <MistakeRow key={c.id} card={c} />
                       ))}
                       {g.cards.length > 60 && (
-                        <li className="hint">외 {g.cards.length - 60}개 — 넘기기로 전부 볼 수 있습니다</li>
+                        <li className="hint">외 {g.cards.length - 60}개 — 넘기기로 전부 볼 수 있어요</li>
                       )}
                     </ul>
                   )}

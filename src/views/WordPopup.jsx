@@ -140,7 +140,7 @@ export default function WordPopup({
           <div className="stack stack--tight" style={{ marginTop: 'var(--s3)' }}>
             <p className="hint" style={{ textAlign: 'left' }}>
               앱 사전에 {isPhrase ? '이 구문' : '이 단어'}의 뜻이 아직
-              없습니다. 단어장에 담아 두면 나중에 뜻을 채워 넣을 수 있습니다.
+              없어요. 단어장에 담아 두면 나중에 뜻을 채워 넣을 수 있어요.
             </p>
             {context && <p className="flashcard__context">{context}</p>}
             <a

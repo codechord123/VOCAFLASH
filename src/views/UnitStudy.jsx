@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Icon from './Icon.jsx'
 import { ReadTracker } from './ReadMeter.jsx'
 
 // 유닛 학습지(커리큘럼 화면).
@@ -84,7 +85,7 @@ export default function UnitStudy({ unit, vocabById, progress, read, onMarkRead,
     <div className="stack stack--loose">
       <div className="row row--between">
         <button className="btn btn--ghost btn--sm" onClick={onBack}>
-          ← 유닛 목록
+          <Icon name="back" size={18} /> 유닛 목록
         </button>
         {done && <span className="chip chip--box">완료 · {progress.quizScore}/20</span>}
       </div>
@@ -98,11 +99,11 @@ export default function UnitStudy({ unit, vocabById, progress, read, onMarkRead,
 
       {/* 앵커 — 대본 원문이 이 유닛의 본문이다 */}
       <section className="stack">
-        <div className="section-title">앵커 장면</div>
+        <div className="section-title">영화 속 대사</div>
         {unit.anchors.map((a, i) => (
           <article className="panel stack" key={i} style={{ gap: 'var(--s3)' }}>
             <AnchorText text={a.en} unitId={unit.unitId} />
-            <p style={{ color: 'var(--text-dim)', fontSize: 14, margin: 0 }}>{a.ko}</p>
+            <p style={{ color: 'var(--text-dim)', fontSize: 16, margin: 0 }}>{a.ko}</p>
             <div className="row row--between">
               <span className="chip">
                 {a.speaker} · Ch {a.chapter}
@@ -154,8 +155,8 @@ export default function UnitStudy({ unit, vocabById, progress, read, onMarkRead,
       <section className="stack">
         <div className="section-title">배정 어휘 · {unit.vocabIds.length}개</div>
         <p className="hint">
-          이 유닛의 장면에서 나온 단어입니다. 탭해서 뜻을 확인하세요 —
-          퀴즈를 마치면 핵심 단어가 카드로 복습 덱에 들어갑니다.
+          이 유닛의 장면에서 나온 단어예요. 탭해서 뜻을 확인하세요 —
+          퀴즈를 마치면 핵심 단어가 카드로 복습 덱에 들어가요.
         </p>
         {LEVEL_ORDER.map((level) => {
           const words = vocabByLevel.get(level) ?? []

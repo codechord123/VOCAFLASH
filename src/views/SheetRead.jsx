@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
 import ListenButton from './Listen.jsx'
 import { removeCard } from '../lib/store.js'
 import { SECTIONS, AnalysisSection, NotGenerated } from './Read.jsx'
@@ -131,7 +132,7 @@ export default function SheetRead({ work, analysis, levels, dict, phrases, reads
       <div className="stack stack--loose">
         <div className="row row--between">
           <button className="btn btn--ghost btn--sm" onClick={onBack}>
-            ← 작품 목록
+            <Icon name="back" size={18} /> 작품 목록
           </button>
           <span className="chip">{work.lineCount.toLocaleString('ko')}줄</span>
         </div>
@@ -192,7 +193,7 @@ export default function SheetRead({ work, analysis, levels, dict, phrases, reads
           className="btn btn--ghost btn--sm"
           onClick={() => setSelected(null)}
         >
-          ← {work.title}
+          <Icon name="back" size={18} /> {work.title}
         </button>
         <div className="row" style={{ gap: 'var(--s2)' }}>
           {section === 'script' && (
@@ -203,7 +204,7 @@ export default function SheetRead({ work, analysis, levels, dict, phrases, reads
               setRevealed(new Set())
             }}
             aria-pressed={hideKo}
-            title="독해 연습용. 켜면 번역이 가려지고 줄마다 눌러서 확인합니다."
+            title="독해 연습용. 켜면 번역이 가려지고 줄마다 눌러서 확인해요."
           >
             {hideKo ? '번역 켜기' : '번역 가리기'}
           </button>

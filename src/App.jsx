@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { store } from './lib/store.js'
-import { deckStats, withProgress } from './lib/srs.js'
+import { withProgress } from './lib/srs.js'
 import { gradedToday, selectToday } from './lib/today.js'
 import { filterByLevel } from './lib/level.js'
 import {
@@ -77,7 +77,7 @@ function recoverFromStaleChunk(err) {
   return true
 }
 
-import { dayPlan, itemDone } from './lib/plan.js'
+import { chapterLabel, dayPlan, itemDone } from './lib/plan.js'
 import {
   getStatus as getCloudStatus,
   scheduleSync,
@@ -99,34 +99,31 @@ const Curriculum = lazy(() => import('./views/Curriculum.jsx'))
 const GrammarPart = lazy(() => import('./views/GrammarPart.jsx'))
 import Settings from './views/Settings.jsx'
 
-// 학습 파트 3개. 라벨은 두 글자로 맞춘다 — 모바일 폭에서 긴 라벨이
-// 있으면 탭이 잘린다. 설정은 파트가 아니므로 헤더 톱니로 뺐다.
-// 담은 문장은 단어 파트 안의 한 칸이다.
-// '오늘'이 첫 탭이자 기본이다 — 열자마자 무엇을 할지 정해져 있어야
-// 고르는 데 힘을 안 쓴다.
+import LibraryPart from './views/LibraryPart.jsx'
+import GrowthPart from './views/GrowthPart.jsx'
+import CurriculumMap from './views/CurriculumMap.jsx'
+import MistakeNote from './views/MistakeNote.jsx'
+import Icon from './views/Icon.jsx'
+import { useFocusScreen } from './lib/focus.js'
+
+// 탭 넷. 한 손으로 쓰는 앱이라 엄지가 닿는 아래에 둔다. 홈이 첫 탭이자
+// 기본이다 — 열자마자 무엇을 할지 정해져 있어야 고르는 데 힘을 안 쓴다.
 //
-// 구문과 문법은 '자료실' 한 탭 아래 두 칸이다. 매일의 공부는 오늘 수업이
-// 끌고 가고, 이 둘은 수업이 쓰는 원자료를 찾아보고 더 연습하는 곳이라
-// 맨 위에 나란히 둘 무게가 아니었다. 탭이 다섯이면 폭도 모자랐다.
+// 구문·문법 자료, 기록, 설정은 '전체' 아래 줄로 모은다. 매일의 공부는 홈의
+// 수업이 끌고 가고, 이것들은 가끔 찾아가는 곳이다.
 const TABS = [
-  { id: 'today', label: '오늘' },
-  { id: 'vocab', label: '단어' },
-  { id: 'read', label: '읽기' },
-  { id: 'library', label: '자료실' },
+  { id: 'today', label: '홈', icon: 'home' },
+  { id: 'vocab', label: '단어', icon: 'cards' },
+  { id: 'read', label: '읽기', icon: 'book' },
+  { id: 'library', label: '전체', icon: 'grid' },
 ]
-const LIB = [
-  { id: 'syntax', label: '구문독해' },
-  { id: 'grammar', label: '문법' },
-]
-const isLib = (t) => t === 'syntax' || t === 'grammar'
+const isLib = (t) => t === 'library' || t === 'syntax' || t === 'grammar'
+// 탭 위에 덧여는 화면들 — 어느 탭에서든 열고, 닫으면 보던 자리로 돌아간다
+const PAGES = { settings: '설정', map: '100일 커리큘럼', mistakes: '오답 노트', growth: '성장 기록' }
+const TITLES = { vocab: '단어', read: '읽기', library: '전체', syntax: '구문독해', grammar: '문법' }
 
 export default function App() {
   const [tab, setTab] = useState('today')
-  // 자료실을 다시 열면 마지막에 보던 칸으로
-  const [lastLib, setLastLib] = useState('syntax')
-  useEffect(() => {
-    if (isLib(tab)) setLastLib(tab)
-  }, [tab])
   // 오늘 화면에서 회독으로 보낼 때 열어 줄 챕터
   const [readTarget, setReadTarget] = useState(null)
   // 오늘 화면에서 과업으로 보낼 때 열어 줄 유닛
@@ -138,7 +135,7 @@ export default function App() {
   const [midExp, setMidExp] = useState(null)
   const [reading, setReading] = useState(null)
   const [readingError, setReadingError] = useState(null)
-  const [showSettings, setShowSettings] = useState(false)
+  const [page, setPage] = useState(null) // PAGES의 하나
 
   // 뜻풀이는 id 또는 표현 텍스트로 찾는다. 생성 산출물이 어느 쪽 키를
   // 쓰든 동작하게 두 방향 모두 색인한다.
@@ -158,13 +155,13 @@ export default function App() {
       .then((w) => !cancelled && setB2Words(w))
       .catch((err) => {
         if (recoverFromStaleChunk(err)) return
-        console.error('B2 단어장을 불러오지 못했습니다', err)
+        console.error('B2 단어장을 불러오지 못했어요', err)
       })
     loadMidExp()
       .then((w) => !cancelled && setMidExp(w))
       .catch((err) => {
         if (recoverFromStaleChunk(err)) return
-        console.error('영화 표현을 불러오지 못했습니다', err)
+        console.error('영화 표현을 불러오지 못했어요', err)
       })
     return () => {
       cancelled = true
@@ -243,7 +240,6 @@ export default function App() {
     [cards, activeDecks]
   )
 
-  const stats = useMemo(() => deckStats(reviewCards), [reviewCards])
   // 탭 배지는 단어 파트에서 실제로 넘길 카드 수와 같아야 한다. 단어
   // 파트가 구문·기초 단어를 걸러내므로 배지도 같은 기준으로 센다 —
   // 20이라 해놓고 열면 12장이 나오면 셈을 못 믿게 된다.
@@ -300,53 +296,61 @@ export default function App() {
     scheduleSync()
   }, [state])
 
+  // 수업 중에는 탭과 제목을 치운다 — 화면에 문제 하나만 남긴다
+  const plan = state.plan ?? { day: 1 }
+  const inLesson =
+    tab === 'today' && !page && plan.session?.day === plan.day && !plan.session.paused
+  useFocusScreen(inLesson)
+
+  const mistakes = useMemo(
+    () => cards.filter((c) => (c.deck === 'mistake' || (c.lapseCount ?? 0) > 0) && c.box < 3).length,
+    [cards]
+  )
+
+  function go(next) {
+    // 직접 움직이면 안내를 통째로 접는다. 목표를 어중간하게 남기면 읽기
+    // 탭을 그냥 눌러도 예전 안내 챕터가 열린다.
+    setReadTarget(null)
+    setUnitTarget(null)
+    setGuide(null)
+    setPage(null)
+    setTab(next)
+    window.scrollTo({ top: 0 })
+  }
+  function openPage(id) {
+    setPage(id)
+    window.scrollTo({ top: 0 })
+  }
+  const sub = page ?? (tab === 'syntax' || tab === 'grammar' ? tab : null)
+  const title = page
+    ? PAGES[page]
+    : tab === 'today'
+      ? new Date().toLocaleDateString('ko', { month: 'long', day: 'numeric', weekday: 'long' })
+      : TITLES[tab]
+
   return (
     <div className={guide ? 'app app--guided' : 'app'}>
       <header className="topbar">
         <div className="container topbar__inner">
-          <div className="brand">
-            <span className="brand__mark">◆</span>
-            <span className="brand__name">Script Study</span>
-            <span className="brand__sub">Before 시리즈 · Disenchantment</span>
-          </div>
-          <nav className="tabs" role="tablist" aria-label="화면 전환">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={t.id === 'library' ? isLib(tab) : tab === t.id}
-                className="tab"
-                onClick={() => {
-                  // 직접 움직이면 안내를 통째로 접는다. 목표를 어중간하게
-                  // 남기면 읽기 탭을 그냥 눌러도 예전 안내 챕터가 열린다.
-                  setReadTarget(null)
-                  setUnitTarget(null)
-                  setGuide(null)
-                  setTab(t.id === 'library' ? lastLib : t.id)
-                }}
-              >
-                {t.label}
-                {t.id === 'vocab' && dueCount > 0 && (
-                  <span className="tab__badge">{dueCount}</span>
-                )}
-              </button>
-            ))}
-          </nav>
-          <button
-            className="tab tab--icon"
-            onClick={() => {
-              setShowSettings((v) => !v)
-              window.scrollTo({ top: 0 })
-            }}
-            aria-pressed={showSettings}
-            aria-label="설정"
-            title={cloud.phase === 'off' ? '설정' : `설정 · 클라우드 ${CLOUD_LABEL[cloud.phase] ?? ''}`}
-          >
-            ⚙
-            {cloud.phase !== 'off' && (
-              <span className={`cloud-dot is-${cloud.phase}`} aria-hidden="true" />
-            )}
-          </button>
+          {sub && (
+            <button className="iconbtn iconbtn--start" aria-label="뒤로" onClick={() => (page ? openPage(null) : go('library'))}>
+              <Icon name="back" size={24} />
+            </button>
+          )}
+          <h1 className={`topbar__title${sub ? ' is-sub' : tab === 'today' ? ' is-date' : ''}`}>{title}</h1>
+          {!page && (
+            <button
+              className="iconbtn iconbtn--end"
+              onClick={() => openPage('settings')}
+              aria-label="설정"
+              title={cloud.phase === 'off' ? '설정' : `설정 · 클라우드 ${CLOUD_LABEL[cloud.phase] ?? ''}`}
+            >
+              <Icon name="gear" size={24} />
+              {cloud.phase !== 'off' && (
+                <span className={`cloud-dot is-${cloud.phase}`} aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </header>
 
@@ -357,34 +361,27 @@ export default function App() {
               <span className="notice__icon">!</span>
               <span>
                 {saveError} Google 로그인으로 클라우드에 백업한 뒤, 브라우저의 이 사이트
-                데이터를 정리하면 다시 저장됩니다.
+                데이터를 정리하면 다시 저장돼요.
               </span>
             </div>
           )}
-          <ErrorBoundary key={tab}>
-          {tab === 'today' && !showSettings && <BackupNotice
-            state={state}
-            cloud={cloud}
-            onOpenSettings={() => {
-              setShowSettings(true)
-              window.scrollTo({ top: 0 })
-            }}
-          />}
-
-          {/* 설정은 본문 아래에 덧붙이지 않고 본문 대신 뜬다. 예전에는
-              아래에 붙어서, 유닛처럼 긴 화면에서 내보내기를 누르면 화면
-              밖에서 열렸다 — 눌러도 아무 일도 안 일어난 것처럼 보였다. */}
-          {showSettings ? (
+          <ErrorBoundary key={`${tab}/${page}`}>
+          {/* 덧여는 화면은 본문 아래가 아니라 본문 대신 뜬다. 아래에 붙이면
+              긴 화면에서 화면 밖에 열려, 눌러도 아무 일도 없는 것 같다. */}
+          {page === 'settings' && (
             <Settings
               cards={cards}
               settings={state.settings}
-              stats={stats}
               commit={commit}
               onReload={() => setState({ ...store.load() })}
-              onClose={() => setShowSettings(false)}
               cloud={cloud}
             />
-          ) : (
+          )}
+          {page === 'map' && <CurriculumMap plan={plan} />}
+          {page === 'growth' && <GrowthPart state={state} />}
+          {page === 'mistakes' && <MistakeNote cards={cards} settings={state.settings} commit={commit} />}
+
+          {!page && (
           <>
           {tab === 'today' && (
             <TodayPart
@@ -393,6 +390,10 @@ export default function App() {
               dueCards={dueStudyCards}
               settings={state.settings}
               commit={commit}
+              mistakes={mistakes}
+              onOpen={openPage}
+              onWords={() => go('vocab')}
+              notice={<BackupNotice state={state} cloud={cloud} />}
               onGuide={(item, today) => {
                 // 그날의 유닛·챕터를 열어 준 채 보낸다. 목록에서 다시
                 // 찾게 하면 안내가 아니다.
@@ -444,23 +445,13 @@ export default function App() {
               />
             ))}
 
-          {isLib(tab) && (
-            <nav className="subtabs" role="tablist" aria-label="자료실" style={{ marginBottom: 'var(--s5)' }}>
-              {LIB.map((l) => (
-                <button
-                  key={l.id}
-                  role="tab"
-                  aria-selected={tab === l.id}
-                  className="tab"
-                  onClick={() => {
-                    setUnitTarget(null)
-                    setTab(l.id)
-                  }}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </nav>
+          {tab === 'library' && (
+            <LibraryPart
+              day={plan.day}
+              mistakes={mistakes}
+              cloudLabel={cloud.phase === 'off' ? null : CLOUD_LABEL[cloud.phase]}
+              onOpen={(id) => (id in PAGES ? openPage(id) : go(id))}
+            />
           )}
 
           {tab === 'grammar' && (
@@ -494,6 +485,24 @@ export default function App() {
         </div>
       </main>
 
+      <nav className="tabbar" role="tablist" aria-label="화면 전환">
+        <div className="tabbar__inner">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={t.id === 'library' ? isLib(tab) : tab === t.id}
+              className="tabbar__tab"
+              onClick={() => go(t.id)}
+            >
+              <Icon name={t.icon} size={25} />
+              <span>{t.label}</span>
+              {t.id === 'vocab' && dueCount > 0 && <span className="tabbar__badge">{dueCount}</span>}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       {guide && tab !== 'today' && (
         <GuideBar
           state={state}
@@ -524,8 +533,6 @@ function GuideBar({ state, dueCount, itemId, onBack, onDismiss }) {
   if (!item) return null
   const ctx = {
     dueCount,
-    reviewLog: state.reviewLog,
-    dailyLimit: state.settings?.dailyLimit ?? 20,
     reads: state.reads,
     quizLog: state.quizLog,
     curriculum: state.curriculum,
@@ -540,13 +547,13 @@ function GuideBar({ state, dueCount, itemId, onBack, onDismiss }) {
   return (
     <div className="guide-bar">
       <span className="guide-bar__text">
-        수업 중 · {item.label}
+        수업 중 · {chapterLabel(today.chapter)}장 읽기
       </span>
       <button className={`btn btn--sm${done ? ' btn--primary' : ''}`} onClick={onBack}>
-        {done ? '읽음 ✓ 수업으로' : '수업으로'}
+        {done ? '다 읽었어요 — 수업으로' : '수업으로'}
       </button>
       <button className="btn btn--ghost btn--sm" onClick={onDismiss} aria-label="안내 접기">
-        ✕
+        <Icon name="close" size={18} />
       </button>
     </div>
   )
@@ -566,16 +573,16 @@ class ErrorBoundary extends Component {
     return { error }
   }
   componentDidCatch(error, info) {
-    console.error('화면을 그리다 멈췄습니다', error, info?.componentStack)
+    console.error('화면을 그리다 멈췄어요', error, info?.componentStack)
   }
   render() {
     if (!this.state.error) return this.props.children
     return (
       <div className="empty">
         <div className="empty__icon">!</div>
-        <div className="empty__title">이 화면을 그리다 멈췄습니다</div>
+        <div className="empty__title">이 화면을 그리다 멈췄어요</div>
         <p className="empty__body">
-          공부한 기록은 저장되어 있습니다. 다시 그려 보고, 그래도 안 되면 새로고침하세요.
+          공부한 기록은 저장되어 있어요. 다시 그려 보고, 그래도 안 되면 새로고침하세요.
         </p>
         <p className="hint">{String(this.state.error?.message ?? this.state.error).slice(0, 160)}</p>
         <div className="row" style={{ justifyContent: 'center' }}>
@@ -611,7 +618,7 @@ const CLOUD_LABEL = {
   error: '오류',
 }
 
-function BackupNotice({ state, cloud, onOpenSettings }) {
+function BackupNotice({ state, cloud }) {
   const [hidden, setHidden] = useState(
     () => sessionStorage.getItem('backup-notice-hidden') === '1'
   )
@@ -631,9 +638,9 @@ function BackupNotice({ state, cloud, onOpenSettings }) {
   // 한 번으로 끝나는 해결책과 함께.
   return (
     <div className="cloud-nudge">
-      <span>진도가 이 브라우저에만 있습니다</span>
+      <span>기록이 이 기기에만 있어요</span>
       <button className="btn btn--sm btn--primary" onClick={() => signIn()}>
-        Google로 자동 백업
+        Google로 백업
       </button>
       <button
         className="btn btn--ghost btn--sm"
@@ -643,7 +650,7 @@ function BackupNotice({ state, cloud, onOpenSettings }) {
         }}
         aria-label="닫기"
       >
-        ✕
+        <Icon name="close" size={18} />
       </button>
     </div>
   )
@@ -654,7 +661,7 @@ function BulkLoading({ error, onRetry, label = '문장 데이터를 불러오는
     return (
       <div className="empty">
         <div className="empty__icon">✕</div>
-        <div className="empty__title">데이터를 불러오지 못했습니다</div>
+        <div className="empty__title">데이터를 불러오지 못했어요</div>
         <p className="empty__body">네트워크 상태를 확인한 뒤 다시 시도해 주세요.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <button className="btn btn--primary" onClick={onRetry}>
@@ -671,7 +678,7 @@ function BulkLoading({ error, onRetry, label = '문장 데이터를 불러오는
     <div className="empty">
       <span className="spin" />
       <div className="empty__title">{label}</div>
-      <p className="empty__body">처음 한 번만 내려받습니다.</p>
+      <p className="empty__body">처음 한 번만 내려받아요.</p>
     </div>
   )
 }

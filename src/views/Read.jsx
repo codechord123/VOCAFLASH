@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
 import { plannedReads } from '../lib/plan.js'
 import ListenButton from './Listen.jsx'
 import { removeCard } from '../lib/store.js'
@@ -201,8 +202,8 @@ export default function Read({ chapters, analysis: analysisData, levels, dict, p
     return (
       <div className="stack">
       {onBackToWorks && (
-        <button className="btn btn--ghost btn--sm" style={{ alignSelf: 'flex-start' }} onClick={onBackToWorks}>
-          ← 작품 목록
+        <button className="btn btn--ghost btn--sm" style={{ justifySelf: 'start' }} onClick={onBackToWorks}>
+          <Icon name="back" size={18} /> 작품 목록
         </button>
       )}
       <ChapterList
@@ -227,7 +228,7 @@ export default function Read({ chapters, analysis: analysisData, levels, dict, p
     <div className="stack stack--loose">
       <div className="row row--between">
         <button className="btn btn--ghost btn--sm" onClick={() => setSelected(null)}>
-          ← 챕터 목록
+          <Icon name="back" size={18} /> 챕터 목록
         </button>
         <span className="chip">
           하이라이트 {chapter.highlights.length}개
@@ -261,7 +262,7 @@ export default function Read({ chapters, analysis: analysisData, levels, dict, p
               aria-selected={section === s.id}
               className="tab"
               disabled={missing}
-              title={missing ? '아직 생성되지 않았습니다' : undefined}
+              title={missing ? '아직 생성되지 않았어요' : undefined}
               onClick={() => openSection(s.id)}
             >
               {s.label}
@@ -393,8 +394,7 @@ function ChapterList({ chapters, analysisByChapter, reads, onSelect }) {
       <div>
         <h1>Before Sunrise</h1>
         <p className="hint" style={{ marginTop: 'var(--s2)' }}>
-          노션에 정리해둔 {chapters.length}개 챕터. 하이라이트는 본인이 표시한
-          모르는 표현입니다.
+          {withDialogue.length}장으로 나눈 대본이에요. 하이라이트는 직접 표시해 둔 표현이고요.
         </p>
       </div>
 
@@ -417,7 +417,7 @@ function ChapterList({ chapters, analysisByChapter, reads, onSelect }) {
                 </span>
                 <ReadMeter read={readOf(reads, 'before-sunrise', c.number)} goal={plannedReads(c.number) || READ_GOAL} />
               </span>
-              <span style={{ color: 'var(--text-faint)' }}>→</span>
+              <Icon name="chevron" size={18} className="rows__chev" />
             </button>
           ))}
         </div>
@@ -428,7 +428,7 @@ function ChapterList({ chapters, analysisByChapter, reads, onSelect }) {
           <div className="section-title">내용이 비어 있는 챕터</div>
           <p className="hint">
             {empty.map((c) => stripNumber(c.title)).join(' · ')} — 노션 페이지가
-            비어 있습니다.
+            비어 있어요.
           </p>
         </div>
       )}
@@ -679,10 +679,10 @@ export function VocabSection({ items }) {
     return (
       <div className="empty">
         <div className="empty__icon">◇</div>
-        <div className="empty__title">이 챕터의 단어 자료가 없습니다</div>
+        <div className="empty__title">이 챕터의 단어 자료가 없어요</div>
         <p className="empty__body">
           하이라이트한 단어나 커리큘럼 배정 어휘가 있는 챕터에서 단어
-          훑기가 나타납니다.
+          훑기가 나타나요.
         </p>
       </div>
     )
@@ -768,9 +768,9 @@ export function NotGenerated() {
   return (
     <div className="empty">
       <div className="empty__icon">◇</div>
-      <div className="empty__title">이 챕터는 아직 생성되지 않았습니다</div>
+      <div className="empty__title">이 챕터는 아직 생성되지 않았어요</div>
       <p className="empty__body">
-        구문 정리·문법·배경지식은 미리 만들어 앱에 넣는 방식입니다. 새로
+        구문 정리·문법·배경지식은 미리 만들어 앱에 넣는 방식이에요. 새로
         만들려면 Claude Code에서 생성 작업을 다시 돌려 주세요.
       </p>
     </div>

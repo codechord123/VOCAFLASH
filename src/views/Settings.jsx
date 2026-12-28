@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { store } from '../lib/store.js'
-import { MAX_BOX, BOX_INTERVALS } from '../lib/srs.js'
+import { BOX_INTERVALS } from '../lib/srs.js'
 import { DAILY_LIMIT, NEW_PER_DAY } from '../lib/today.js'
 import { DECKS } from '../lib/deck.js'
 import { RATES, canSpeak, getRate, setRate, speak } from '../lib/tts.js'
@@ -34,7 +34,7 @@ function ListenSettings() {
       <section className="stack">
         <div className="section-title">듣기</div>
         <p className="hint" style={{ textAlign: 'left' }}>
-          이 브라우저는 음성 읽기를 지원하지 않습니다. 사파리나 크롬에서 열어 주세요.
+          이 브라우저는 음성 읽기를 지원하지 않아요. 사파리나 크롬에서 열어 주세요.
         </p>
       </section>
     )
@@ -43,9 +43,9 @@ function ListenSettings() {
     <section className="stack">
       <div className="section-title">듣기</div>
       <p className="hint" style={{ textAlign: 'left' }}>
-        대사·예문·표현을 이 기기의 영어 음성으로 읽어 줍니다. 인터넷 없이도 됩니다.
+        대사·예문·표현을 이 기기의 영어 음성으로 읽어 줘요. 인터넷 없이도 돼요.
         아이폰은 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성에서 영어(미국) 음성을
-        '향상된' 것으로 받아 두면 더 자연스럽습니다.
+        '향상된' 것으로 받아 두면 더 자연스러워요.
       </p>
       <div className="row" style={{ gap: 'var(--s2)', flexWrap: 'wrap' }}>
         {RATES.map((r) => (
@@ -76,7 +76,7 @@ function RulesBlock() {
       <p className="hint" style={{ textAlign: 'left' }}>
         Firebase 콘솔 → Firestore Database → 규칙. <b>기존 규칙은 그대로 두고</b>, 맨 끝의
         닫는 괄호 두 개 바로 위에 붙여 넣은 뒤 게시하세요. 같은 프로젝트를 쓰는 다른 앱에는
-        영향이 없습니다.
+        영향이 없어요.
       </p>
       <div className="row row--between">
         <span className="label">추가할 블록</span>
@@ -114,7 +114,7 @@ function CloudSection({ cloud }) {
   function saveAndConnect() {
     const parsed = parseConfig(text)
     if (!parsed) {
-      setErr('apiKey · projectId · appId를 찾지 못했습니다. firebaseConfig 블록 전체를 붙여 넣으세요.')
+      setErr('apiKey · projectId · appId를 찾지 못했어요. firebaseConfig 블록 전체를 붙여 넣으세요.')
       return
     }
     saveConfig(parsed)
@@ -136,8 +136,8 @@ function CloudSection({ cloud }) {
       <section className="stack">
         <div className="section-title">클라우드 동기화 (Firebase)</div>
         <p className="hint" style={{ textAlign: 'left' }}>
-          내 Firebase 프로젝트에 진도를 저장합니다. 브라우저를 지워도, 폰과 노트북을
-          오가도 기록이 이어집니다. 한 번만 설정하면 됩니다.
+          내 Firebase 프로젝트에 진도를 저장해요. 브라우저를 지워도, 폰과 노트북을
+          오가도 기록이 이어져요. 한 번만 설정하면 돼요.
         </p>
         <details className="panel stack stack--tight cloud-steps">
           <summary>설정 방법 (5단계, 약 5분)</summary>
@@ -211,7 +211,7 @@ function CloudSection({ cloud }) {
                 ? cloud.user.email
                 : cloud.phase === 'starting'
                   ? '연결하는 중…'
-                  : '로그인이 필요합니다'}
+                  : '로그인이 필요해요'}
             </span>
             <span className="list__meta">
               프로젝트 {cfg.projectId}
@@ -246,8 +246,8 @@ function CloudSection({ cloud }) {
         </div>
         {!cloud.lastSyncAt && <RulesBlock />}
         <p className="hint" style={{ textAlign: 'left', margin: 0 }}>
-          공부하는 동안 몇 초마다, 그리고 앱을 열고 닫을 때 자동으로 맞춥니다.
-          두 기기에서 번갈아 공부해도 덮어쓰지 않고 합칩니다 — 더 많이 진행된 쪽이 남습니다.
+          공부하는 동안 몇 초마다, 그리고 앱을 열고 닫을 때 자동으로 맞춰요.
+          두 기기에서 번갈아 공부해도 덮어쓰지 않고 합쳐요 — 더 많이 진행된 쪽이 남아요.
         </p>
       </div>
       {!cfg.fromEnv && !cfg.builtIn && (
@@ -255,7 +255,7 @@ function CloudSection({ cloud }) {
           className="btn btn--ghost btn--sm"
           style={{ alignSelf: 'flex-start' }}
           onClick={() => {
-            if (!window.confirm('이 기기에서 Firebase 설정을 지울까요? (클라우드의 기록은 그대로 남습니다)')) return
+            if (!window.confirm('이 기기에서 Firebase 설정을 지울까요? (클라우드의 기록은 그대로 남아요)')) return
             saveConfig(null)
             resetCloud()
           }}
@@ -271,7 +271,7 @@ function CloudSection({ cloud }) {
 // 지우면 날아가고, 그러면 복습 이력 전체가 사라진다. 유일한 백업 수단이라
 // 화면 위쪽에 둔다.
 
-export default function Settings({ cards, settings, stats, commit, onReload, onClose, cloud }) {
+export default function Settings({ cards, settings, commit, onReload, cloud }) {
   const [msg, setMsg] = useState(null)
   const fileRef = useRef(null)
   const [limitDraft, setLimitDraft] = useState(String(settings.dailyLimit ?? DAILY_LIMIT))
@@ -295,7 +295,7 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
     a.click()
     URL.revokeObjectURL(url)
     onReload()
-    setMsg({ kind: 'ok', text: '백업 파일을 저장했습니다.' })
+    setMsg({ kind: 'ok', text: '백업 파일을 저장했어요.' })
   }
 
   async function upload(file) {
@@ -307,24 +307,15 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
         kind: 'ok',
         // 단어 표시도 같이 복원된다. 숫자로 보여야 백업이 뭘 담고
         // 있었는지 알 수 있다.
-        text: `불러왔습니다. 새 카드 ${r.added}개, 갱신 ${r.updated ?? 0}개, 단어 표시 ${r.words ?? 0}개.`,
+        text: `불러왔어요. 새 카드 ${r.added}개, 갱신 ${r.updated ?? 0}개, 단어 표시 ${r.words ?? 0}개.`,
       })
     } catch (err) {
-      setMsg({ kind: 'error', text: `불러오지 못했습니다 — ${err.message}` })
+      setMsg({ kind: 'error', text: `불러오지 못했어요 — ${err.message}` })
     }
   }
 
   return (
     <div className="stack stack--loose">
-      <div className="row row--between">
-        <h1>설정</h1>
-        {onClose && (
-          <button className="btn btn--ghost btn--sm" onClick={onClose}>
-            ← 돌아가기
-          </button>
-        )}
-      </div>
-
       {msg && (
         <div className={`notice ${msg.kind === 'error' ? 'notice--error' : ''}`}>
           <span className="notice__icon">{msg.kind === 'error' ? '✕' : '✓'}</span>
@@ -339,13 +330,13 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
         <div className="notice notice--warn">
           <span className="notice__icon">!</span>
           <span>
-            카드와 복습 이력은 이 브라우저에만 저장됩니다. 브라우저 데이터를
-            지우면 전부 사라지니 주기적으로 내보내 주세요.
+            로그인하지 않으면 기록이 이 기기에만 있어요. 브라우저를 지우면 함께
+            사라지니 가끔 내보내 두세요.
           </span>
         </div>
         <div className="row">
           <button className="btn btn--primary" onClick={download}>
-            내보내기 (JSON)
+            내보내기
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>
             불러오기
@@ -363,17 +354,16 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
           />
         </div>
         <p className="hint">
-          불러오기는 덮어쓰지 않고 병합합니다. 같은 카드가 있으면 복습이 더
-          진행된 쪽을 남깁니다.
+          불러오면 지금 기록과 합쳐요. 겹치는 카드는 더 많이 공부한 쪽을 남겨요.
         </p>
       </section>
 
       <ListenSettings />
 
       <section className="stack">
-        <div className="section-title">복습할 덱</div>
+        <div className="section-title">복습할 단어장</div>
         <p className="hint">
-          꺼둔 덱도 단어장 탭에서는 검색됩니다. 복습 큐에만 안 올라옵니다.
+          꺼 두면 복습에 나오지 않아요. 단어 목록에서는 계속 찾을 수 있어요.
         </p>
         {Object.values(DECKS).map((d) => {
           const n = cards.filter((c) => (c.deck ?? 'highlight') === d.id).length
@@ -412,23 +402,16 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
           <span className="list__main">
             <span className="list__title">기초 단어 가리기</span>
             <span className="list__meta">
-              have, been 같은 초등 수준 단어는 카드에 나오지 않습니다.
-              읽다가 구문이 걸려 표시한 자리라 단어 자체는 이미 아는
-              것들입니다. 자료에서 지우지는 않습니다.
+              have, been처럼 이미 아는 쉬운 단어는 카드로 나오지 않아요.
             </span>
           </span>
         </label>
-        <p className="hint" style={{ textAlign: 'left' }}>
-          단어 파트에는 단어 한 개짜리 카드만 나옵니다. 노션에서 표시한
-          구문·문장 하이라이트는 자료로 남아 있고 읽기 화면에서 볼 수
-          있습니다 — 단어와는 외우는 방식이 달라 덱을 나눴습니다.
-        </p>
       </section>
 
       <section className="stack">
         <div className="section-title">복습</div>
         <label className="field">
-          <span className="label">하루 복습 상한</span>
+          <span className="label">하루 카드 수</span>
           <input
             className="input"
             type="number"
@@ -446,8 +429,7 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
             }}
           />
           <span className="hint">
-            새 낱말까지 합친 하루 카드 수입니다. 돌아올 날이 많이 지난
-            카드부터 이 개수만 올라옵니다.
+            새 낱말까지 합친 수예요. 오래 밀린 카드부터 나와요.
           </span>
         </label>
         <div className="field">
@@ -465,52 +447,25 @@ export default function Settings({ cards, settings, stats, commit, onReload, onC
             ))}
           </div>
           <span className="hint">
-            복습이 많이 밀린 날은 앱이 2~3개로 줄여 밀린 것부터 비웁니다.
+            복습이 많이 밀린 날은 2~3개로 줄이고 밀린 것부터 보여 줘요.
           </span>
         </div>
 
         <div className="panel stack stack--tight">
-          <h4>박스별 재등장 간격</h4>
+          <h4>다시 만나는 간격</h4>
           <div className="row" style={{ gap: 'var(--s2)' }}>
             {BOX_INTERVALS.map((d, i) => (
               <span className="chip chip--box" key={i}>
-                {i + 1}번 · {d}일
+                {d}일
               </span>
             ))}
           </div>
           <p className="hint">
-            「알았음」이면 다음 박스로, 「몰랐음」이면 1번으로 돌아갑니다. 노션에서
-            손으로 세던 `회독`을 이 방식이 대신합니다.
+            '알아요'를 누를 때마다 다음 칸으로 넘어가고, '모르겠어요'를 누르면
+            처음부터 다시 시작해요.
           </p>
         </div>
 
-        <div className="stack stack--tight">
-          <div className="meter-row__label">
-            <span>박스 분포</span>
-            <span>
-              외운 것 {stats.learned} / {stats.total}
-            </span>
-          </div>
-          {stats.byBox.map((n, i) => (
-            <div className="meter-row" key={i}>
-              <div className="meter-row__label">
-                <span>
-                  박스 {i + 1} ({BOX_INTERVALS[i]}일)
-                </span>
-                <span>{n}개</span>
-              </div>
-              <div className="progress">
-                <div
-                  className="progress__bar"
-                  style={{
-                    width: stats.total ? `${(n / stats.total) * 100}%` : '0%',
-                    background: i + 1 === MAX_BOX ? 'var(--good)' : 'var(--accent)',
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
       </section>
 
       <section className="stack">

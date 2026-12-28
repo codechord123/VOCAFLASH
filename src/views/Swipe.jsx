@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GRADES, applyGrade, progressOf, withProgress } from '../lib/srs.js'
-import { topicIcon, topicLabel } from '../lib/topics.js'
+import { topicLabel } from '../lib/topics.js'
 import { exprFlip, koToEnClue } from '../lib/clue.js'
 import ListenButton from './Listen.jsx'
+import Icon from './Icon.jsx'
+import { Ask, Next, Screen } from './LessonKit.jsx'
+import { useFocusScreen } from '../lib/focus.js'
 
 const HANGUL = /[가-힣]/
 
@@ -32,7 +35,8 @@ const SPEEDS = [
   { id: 'fast', label: '빠르게', front: 1500, back: 2000 },
 ]
 
-export default function Swipe({ cards, settings, commit, onExit, via = 'swipe' }) {
+export default function Swipe({ cards, settings, commit, onExit, via = 'swipe', inLesson = false }) {
+  useFocusScreen()
   const [queue, setQueue] = useState(() => cards.map((c) => c.id))
   const [round, setRound] = useState(1)
   const [unknown, setUnknown] = useState(() => [])
@@ -224,125 +228,112 @@ export default function Swipe({ cards, settings, commit, onExit, via = 'swipe' }
     setFlipped(false)
   }
 
+  // 수업 밖에서는 이 화면이 제 머리줄을 갖는다. 수업 안에서는 수업의 것을 쓴다.
+  const top = (pct, count) =>
+    !inLesson && (
+      <header className="lesson__top">
+        <button className="iconbtn iconbtn--start" onClick={onExit} aria-label="나가기">
+          <Icon name="close" size={25} />
+        </button>
+        <div className="progress"><div className="progress__bar" style={{ width: `${pct}%` }} /></div>
+        <span className="lesson__left">{count}</span>
+      </header>
+    )
+
   if (cards.length === 0) {
     return (
-      <div className="empty">
-        <div className="empty__icon">◆</div>
-        <div className="empty__title">넘길 카드가 없습니다</div>
-        <p className="empty__body">덱을 골라 주세요.</p>
-        <button className="btn" onClick={onExit}>
-          돌아가기
-        </button>
+      <div className="lesson">
+        {top(0, '')}
+        <Screen name="카드 없음" foot={<Next onClick={onExit}>돌아가기</Next>}>
+          <Ask>넘길 카드가 없어요</Ask>
+        </Screen>
       </div>
     )
   }
 
   if (roundDone) {
-    const done = unknown.length === 0
+    const left = unknown.length
     // 자동으로만 흘려보낸 회차는 판정이 없다. '아는 것 0개'라고 쓰면
     // 아무것도 못 한 것처럼 보이므로 훑은 장수를 대신 보여준다.
-    const onlyAuto = knownCount === 0 && unknown.length === 0 && autoSeen > 0
-    return (
-      <div className="stack stack--loose">
-        <div className="empty">
-          <div className="empty__icon">{done ? '✓' : '↻'}</div>
-          <div className="empty__title">
+    const onlyAuto = knownCount === 0 && left === 0 && autoSeen > 0
+    const body = (
+      <Screen
+        name="카드 결과"
+        foot={
+          left > 0 ? (
+            <>
+              <button className="btn btn--ghost" onClick={onExit}>{inLesson ? '이대로 넘어가기' : '그만하기'}</button>
+              <Next onClick={startNextRound}>모르는 것 {left}장 다시 보기</Next>
+            </>
+          ) : (
+            <Next onClick={onExit}>{inLesson ? '다음' : '끝내기'}</Next>
+          )
+        }
+      >
+        <div className="done">
+          <span className="done__badge"><Icon name={left > 0 ? 'rotate' : 'check'} size={38} /></span>
+          <h2>{onlyAuto ? `${autoSeen}장을 훑어봤어요` : left > 0 ? `${left}장만 더 보면 돼요` : '다 알게 됐어요'}</h2>
+          <p>
             {onlyAuto
-              ? `자동 넘기기 끝 — ${autoSeen}장 훑었습니다`
-              : `${round}회차 끝 — 아는 것 ${knownCount}개${
-                  unknown.length > 0 ? `, 모르는 것 ${unknown.length}개` : ''
-                }`}
-          </div>
-          <p className="empty__body">
-            {onlyAuto
-              ? '자동으로 넘긴 카드는 복습 일정에 반영하지 않습니다 — 판정하려면 손으로 넘겨 주세요.'
-              : done
-              ? '모두 아는 것으로 넘겼습니다. 오늘 몫은 끝났습니다.'
-              : `모르는 것만 ${unknown.length}개 다시 돕니다. 아는 것으로 넘길 때까지 남습니다.`}
+              ? '자동으로 넘긴 카드는 복습 기록에 남지 않아요'
+              : left > 0
+                ? `${knownCount}장은 알고 있었어요`
+                : `${cards.length}장을 모두 넘겼어요`}
           </p>
-          <div className="row" style={{ justifyContent: 'center' }}>
-            {!done && (
-              <button className="btn btn--primary" onClick={startNextRound}>
-                모르는 것 {unknown.length}개 다시 보기
-              </button>
-            )}
-            <button className="btn" onClick={onExit}>
-              나가기
-            </button>
-          </div>
         </div>
-      </div>
+      </Screen>
     )
+    return inLesson ? body : <div className="lesson">{top(100, '')}{body}</div>
   }
 
   const total = round === 1 ? cards.length : queue.length + knownCount
   const at = total - queue.length + 1
   const intent = leaving ?? (Math.abs(drag) >= THRESHOLD ? (drag > 0 ? 'known' : 'unknown') : null)
+  const englishFront = !HANGUL.test(card.front ?? '')
+  const spoken = flip
+    ? flipped ? flip.answer : null
+    : englishFront ? card.front : flipped && card.back?.meaningKo && !HANGUL.test(card.back.meaningKo) ? card.back.meaningKo : null
+  const clue = flip ? flip.clue : koToEnClue(card)
+  const front = flip ? flip.front : card.front
 
   return (
-    <div className="stack stack--loose">
-      <div className="row row--between">
-        <button className="btn btn--ghost btn--sm" onClick={onExit}>
-          ← 나가기
-        </button>
-        <div className="row" style={{ gap: 'var(--s2)' }}>
-          {round > 1 && <span className="chip chip--accent">{round}회차</span>}
-          <span className="chip">
-            {at} / {total}
-          </span>
-        </div>
-      </div>
-
-      <div className="progress">
-        <div
-          className="progress__bar"
-          style={{ width: `${((at - 1) / total) * 100}%` }}
-        />
-      </div>
+    <div className="deck" data-screen="단어 카드">
+      {top(((at - 1) / total) * 100, `${at} / ${total}`)}
 
       {/* 자동 넘기기 — 앞면 → 뒷면 → 다음 카드로 저절로 흘러간다.
           손을 못 쓰는 상황을 위한 것이라 켜고 끄기가 한 번에 되어야 한다. */}
-      <div className="row row--between">
-        <button
-          className={`btn btn--sm${auto ? ' btn--primary' : ''}`}
-          onClick={() => setAuto((v) => !v)}
-          aria-pressed={auto}
-        >
-          {auto ? '⏸ 자동 멈춤' : '▶ 자동 넘기기'}
-        </button>
-        {auto && (
-          <div className="row" style={{ gap: 'var(--s1)' }}>
-            {SPEEDS.map((sp) => (
+      <div className="deck__bar">
+        <span className="ask__src">
+          {inLesson ? `${at} / ${total}` : ''}{round > 1 ? `${inLesson ? ' · ' : ''}다시 보는 중` : ''}
+        </span>
+        <span className="deck__auto">
+          {auto &&
+            SPEEDS.map((sp) => (
               <button
                 key={sp.id}
-                className={`chip${speed === sp.id ? ' chip--accent' : ''}`}
-                style={{ cursor: 'pointer' }}
+                className={`chip chip--tap${speed === sp.id ? ' chip--accent' : ''}`}
                 aria-pressed={speed === sp.id}
                 onClick={() => setSpeed(sp.id)}
               >
                 {sp.label}
               </button>
             ))}
-          </div>
-        )}
+          <button className="chip chip--tap" onClick={() => setAuto((v) => !v)} aria-pressed={auto}>
+            {auto ? '자동 멈추기' : '자동 넘기기'}
+          </button>
+        </span>
       </div>
 
       <div className="swipe">
         {/* 판정 방향 표시. 끌기 시작하면 어느 쪽으로 가는지 보여야 한다 */}
-        <div className={`swipe__hint swipe__hint--left${intent === 'unknown' ? ' is-on' : ''}`}>
-          모름
-        </div>
-        <div className={`swipe__hint swipe__hint--right${intent === 'known' ? ' is-on' : ''}`}>
-          앎
-        </div>
+        <div className={`swipe__hint swipe__hint--left${intent === 'unknown' ? ' is-on' : ''}`}><span>모르겠어요</span></div>
+        <div className={`swipe__hint swipe__hint--right${intent === 'known' ? ' is-on' : ''}`}><span>알아요</span></div>
 
         <article
           className="flashcard swipe__card"
           style={{
             transform: leaving
-              ? `translateX(${leaving === 'known' ? 520 : -520}px) rotate(${
-                  leaving === 'known' ? 18 : -18
-                }deg)`
+              ? `translateX(${leaving === 'known' ? 520 : -520}px) rotate(${leaving === 'known' ? 18 : -18}deg)`
               : `translateX(${drag}px) rotate(${drag * ROTATE}deg)`,
             opacity: leaving ? 0 : 1,
             transition: leaving || drag === 0 ? 'transform 180ms var(--ease), opacity 180ms' : 'none',
@@ -353,127 +344,50 @@ export default function Swipe({ cards, settings, commit, onExit, via = 'swipe' }
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <div className="stack" style={{ width: '100%' }}>
-            <div className="row" style={{ justifyContent: 'center', gap: 'var(--s2)' }}>
-              <span className="chip">
-                {topicIcon(card)} {topicLabel(card)}
-              </span>
-              <span className="chip chip--box">박스 {card.box}</span>
-            </div>
-
-            <div className="flashcard__front">{flip ? flip.front : card.front}</div>
-            {/* 뒤집힌 표현 카드 — 뜻을 보고 영어로 꺼낸다. 첫 글자 뼈대가 단서다 */}
-            {flip && !flipped && (
-              <>
-                <p
-                  className="hint"
-                  style={{ fontFamily: 'var(--font-read)', letterSpacing: '0.05em', margin: 0 }}
-                >
-                  {flip.clue}
-                </p>
-                <p className="hint" style={{ margin: 0 }}>익숙해진 표현 — 이제 뜻을 보고 영어로 말해 보세요</p>
-              </>
-            )}
-            {/* 영어 쪽을 들려준다 — 앞면이 영어면 앞면, 한→영 카드면 뒤집은 뒤 정답 */}
-            {flip
-              ? flipped && (
-                  <div className="row" style={{ justifyContent: 'center' }}>
-                    <ListenButton text={flip.answer} compact />
-                  </div>
-                )
-              : (!HANGUL.test(card.front ?? '') || flipped) && (
-                  <div className="row" style={{ justifyContent: 'center' }}>
-                    <ListenButton
-                      text={!HANGUL.test(card.front ?? '') ? card.front : card.back?.meaningKo && !HANGUL.test(card.back.meaningKo) ? card.back.meaningKo : null}
-                      compact
-                    />
-                  </div>
-                )}
-            {card.phonetics && !flip && (
-              <div className="hint" style={{ fontFamily: 'var(--font-mono)' }}>
-                {card.phonetics}
-              </div>
-            )}
-            {/* 한→영 문장 카드는 백지 번역이 아니라 뼈대 채우기로 —
-                첫 글자 힌트가 있어야 몇 초 안에 입이 움직인다 */}
-            {!flipped && !flip && koToEnClue(card) && (
-              <p
-                className="hint"
-                style={{ fontFamily: 'var(--font-read)', letterSpacing: '0.05em' }}
-              >
-                {koToEnClue(card)}
-              </p>
-            )}
+          <div className="flashcard__in">
+            <span className={`chip${card.reviewCount ? '' : ' chip--accent'}`}>{card.reviewCount ? topicLabel(card) : '새 낱말'}</span>
+            <div className={`flashcard__front${(front?.length ?? 0) > 60 ? ' is-long' : (front?.length ?? 0) > 18 ? ' is-mid' : ''}`}>{front}</div>
+            {card.phonetics && !flip && <div className="hint">{card.phonetics}</div>}
+            {/* 뜻 → 영어 카드는 백지 번역이 아니라 뼈대 채우기로 — 첫 글자
+                단서가 있어야 몇 초 안에 입이 움직인다 */}
+            {!flipped && clue && <p className="clue" style={{ margin: 0 }}>{clue}</p>}
+            {flipped && <div className="flashcard__meaning flashcard__back">{flip ? flip.answer : card.back?.meaningKo}</div>}
+            {spoken && <ListenButton text={spoken} compact />}
 
             {flipped ? (
-              <div className="flashcard__back stack">
-                {/* 뜻은 단어 바로 밑에 붙인다.
-                    예전에는 사이에 구분선을 두고 위아래로 24px씩 띄웠는데,
-                    유의어·예문까지 붙는 단어장 카드에서는 단어와 뜻이
-                    화면 반쪽만큼 벌어져 스크롤해야 짝이 보였다. 짝지어
-                    읽는 두 줄을 떼어 놓을 이유가 없다. */}
-                <div className="read flashcard__meaning">{flip ? flip.answer : card.back?.meaningKo}</div>
-                {/* 구분선은 이제 '핵심'과 '더 볼 것' 사이에 선다 */}
-                {(card.back?.definitionEn ||
-                  card.back?.nuance ||
-                  card.synonyms?.length > 0 ||
-                  card.antonyms?.length > 0 ||
-                  card.context ||
-                  card.exampleKo) && <div className="flashcard__divider" />}
-                {card.back?.definitionEn && (
-                  <p className="hint">{card.back.definitionEn}</p>
-                )}
-                {card.back?.nuance && (
-                  <p className="hint" style={{ textAlign: 'left' }}>
-                    뉘앙스 — {card.back.nuance}
+              <div className="flashcard__more flashcard__back">
+                {card.back?.definitionEn && <p className="hint" lang="en">{card.back.definitionEn}</p>}
+                {(card.synonyms?.length > 0 || card.antonyms?.length > 0) && (
+                  <p className="hint">
+                    {card.synonyms?.length > 0 && <>비슷한 말 {card.synonyms.join(', ')}</>}
+                    {card.synonyms?.length > 0 && card.antonyms?.length > 0 && ' · '}
+                    {card.antonyms?.length > 0 && <>반대말 {card.antonyms.join(', ')}</>}
                   </p>
                 )}
-                {(card.synonyms?.length > 0 || card.antonyms?.length > 0) && (
-                  <div className="row" style={{ justifyContent: 'center' }}>
-                    {card.synonyms?.map((w) => (
-                      <span className="chip" key={`s-${w}`}>= {w}</span>
-                    ))}
-                    {card.antonyms?.map((w) => (
-                      <span className="chip" key={`a-${w}`}>↔ {w}</span>
-                    ))}
+                {/* 문맥은 짧을 때만 보여준다. 하이라이트의 context는 대사 한
+                    줄이 아니라 독백 전체인 경우가 있어서, 그대로 띄우면
+                    카드가 원문 뭉치가 된다. */}
+                {((card.context && card.context.length <= CONTEXT_MAX) || card.exampleKo || card.back?.nuance) && (
+                  <div className="flashcard__context">
+                    {card.context && card.context.length <= CONTEXT_MAX && <b lang="en">{card.context}</b>}
+                    {card.exampleKo && <span>{card.exampleKo}</span>}
+                    {card.back?.nuance && <span>{card.back.nuance}</span>}
                   </div>
                 )}
-                {/* 문맥은 짧을 때만 보여준다. 하이라이트의 context는
-                    대사 한 줄이 아니라 독백 전체인 경우가 있어서, 그대로
-                    띄우면 카드가 원문 뭉치가 된다. */}
-                {card.context && card.context.length <= CONTEXT_MAX && (
-                  <p className="flashcard__context">{card.context}</p>
-                )}
-                {card.exampleKo && <p className="ko">{card.exampleKo}</p>}
               </div>
             ) : (
-              <p className="hint">{flip ? '눌러서 표현 보기' : '눌러서 뜻 보기'}</p>
+              <span className="hint">{flip ? '영어로 말해 보고, 눌러서 확인하세요' : '눌러서 뜻 보기'}</span>
             )}
           </div>
         </article>
       </div>
 
-      {/* 판정 버튼은 화면 아래에 붙어 있는다. 카드 뒷면이 길면(예문·유의어가
-          붙은 단어장 카드) 버튼이 화면 밖으로 밀려서, 넘기려면 스크롤부터
-          해야 했다 — 한 손으로 넘기는 화면에서 그건 치명적이다. */}
-      <div className="grade-row swipe__actions">
-        <button className="btn grade grade--again" onClick={() => settle(false)}>
-          ← 모름
-          <span className="grade__key">왼쪽으로 넘기기</span>
-        </button>
-        <button className="btn grade" onClick={() => setFlipped((v) => !v)}>
-          {flipped ? '앞면' : flip ? '표현 보기' : '뜻 보기'}
-          <span className="grade__key">스페이스</span>
-        </button>
-        <button className="btn grade grade--good" onClick={() => settle(true)}>
-          앎 →
-          <span className="grade__key">오른쪽으로 넘기기</span>
-        </button>
+      {/* 판정 버튼은 화면 아래에 붙어 있는다. 뒷면이 길어도 넘기려고
+          스크롤부터 하는 일이 없게. 카드를 좌우로 끌어도 같다. */}
+      <div className="two swipe__actions">
+        <button className="btn btn--block" onClick={() => settle(false)}>모르겠어요</button>
+        <button className="btn btn--primary btn--block" onClick={() => settle(true)}>알아요</button>
       </div>
-
-      <p className="hint" style={{ textAlign: 'center' }}>
-        카드를 좌우로 끌어서 넘기세요. 키보드 ← → 도 됩니다.
-      </p>
     </div>
   )
 }

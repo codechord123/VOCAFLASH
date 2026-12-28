@@ -21,9 +21,9 @@ const URL = `http://localhost:${PORT}/`
 const ROOT = path.join(__dirname, '..', '..')
 const SHOTS = process.env.E2E_SHOTS || null
 let failed = 0
-const ok = (cond, msg) => {
+const say = (cond, msg) => {
   if (!cond) failed += 1
-  console.log(cond ? '  ✓' : '  ✗ FAIL', msg)
+  return `${cond ? '  ✓' : '  ✗ FAIL'} ${msg}`
 }
 
 // 기기 음성 대역 — 읽으라고 한 문장을 기록하고 곧 끝났다고 알린다
@@ -77,19 +77,33 @@ async function main() {
       await r.page.waitForTimeout(500)
       return r
     }
-    const title = (page) => page.evaluate(() => document.querySelector('.section-title')?.textContent ?? '')
+    const title = (page) => page.evaluate(() => document.querySelector('[data-screen]')?.dataset.screen ?? '')
     const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
-    const T = { open, openAt, title, shot, ok }
 
-    for (const [name, run] of Object.entries(require('./cases.cjs'))) {
-      console.log(`[${name}]`)
-      await run(T)
+    // 장면마다 브라우저 저장소가 따로라 서로 영향이 없다 — 넷씩 같이 돈다.
+    // 줄이 섞이지 않게 장면이 끝날 때 한꺼번에 찍는다.
+    const queue = Object.entries(require('./cases.cjs'))
+    const only = process.env.E2E_ONLY
+    const worker = async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const [name, run] = next
+        if (only && !name.includes(only)) continue
+        const lines = [`[${name}]`]
+        const ok = (cond, msg) => { lines.push(say(cond, msg)) }
+        try {
+          await run({ open, openAt, title, shot, ok })
+        } catch (e) {
+          ok(false, `중간에 멈춤 — ${e.message.split('\n')[0]}`)
+        }
+        console.log(lines.join('\n'))
+      }
     }
+    await Promise.all([worker(), worker(), worker(), worker()])
   } finally {
     await browser.close()
     server.kill()
   }
-  ok(errors.length === 0, `화면 오류 없음 ${errors.join(' | ')}`)
+  console.log(say(errors.length === 0, `화면 오류 없음 ${errors.join(' | ')}`))
   process.exit(failed ? 1 : 0)
 }
 

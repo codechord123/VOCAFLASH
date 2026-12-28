@@ -26,7 +26,9 @@ function inlineCss() {
 
       let css = ''
       for (const file of cssFiles) {
-        css += bundle[file].source
+        // CSS는 assets/ 안에 있을 것으로 보고 글꼴을 '../'로 가리킨다. 여기서는
+        // 맨 위의 HTML에 심으므로 한 단계 내린다.
+        css += String(bundle[file].source).replace(/url\((['"]?)\.\.\//g, 'url($1./')
         delete bundle[file] // 따로 내보내지 않는다
       }
 
