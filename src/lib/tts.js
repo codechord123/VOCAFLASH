@@ -51,9 +51,10 @@ export function speakable(text) {
 
 let current = null
 
-// 읽는 속도 — 설정에서 고른다. 기기에만 둔다(기기마다 음성이 달라서).
 /** '천천히' 버튼 — 고른 속도와 상관없이 낱말이 하나씩 들리는 빠르기 */
 export const SLOW_RATE = 0.65
+
+// 읽는 속도 — 설정에서 고른다. 기기에만 둔다(기기마다 음성이 달라서).
 const RATE_KEY = 'script-study.tts.rate'
 export const RATES = [
   { id: 0.8, label: '천천히' },

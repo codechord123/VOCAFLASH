@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Ask, Box, Next, Plays, Say } from './LessonKit.jsx'
+import { Compare, RecordButton, useRecording } from './Record.jsx'
 
 // 말하기 부품 — 수업(세션)과 문법 자료가 같은 것을 쓴다.
 // 두 곳이 따로 놀면 한쪽만 좋아지고 다른 쪽은 '봤어요' 버튼으로 남는다.
@@ -30,6 +31,7 @@ export function TrafficLight({ onPick }) {
  */
 export function ProduceLadder({ task, onGraded, label = '말하기', Frame = Box }) {
   const [stage, setStage] = useState(0)
+  const rec = useRecording(task.model)
   // 고른 것은 섞인 목록의 자리(index)로 기억한다. 글자로 기억하면 같은
   // 조각이 두 개인 과제에서 하나를 고를 때 둘 다 빠져 조립이 끝나지 않는다.
   const [pickedIdx, setPickedIdx] = useState([])
@@ -48,7 +50,10 @@ export function ProduceLadder({ task, onGraded, label = '말하기', Frame = Box
 
   const foot =
     stage === 0 ? (
-      <Next onClick={() => setStage(1)}>말해 봤어요</Next>
+      <>
+        <RecordButton rec={rec} onDone={() => setStage(1)} />
+        <Next disabled={rec.status === 'recording'} onClick={() => setStage(1)}>말해 봤어요</Next>
+      </>
     ) : stage === 1 ? (
       <>
         {remaining.length > 0 && (
@@ -94,6 +99,7 @@ export function ProduceLadder({ task, onGraded, label = '말하기', Frame = Box
           <Say en={task.model} />
           {task.ko && <p className="say__ko">{task.ko}</p>}
           <Plays text={task.model} />
+          <Compare rec={rec} autoPlay />
           <p className="ask__sub">듣고 나서, 화면을 보지 말고 한 번 더 말해 보세요.</p>
         </>
       )}

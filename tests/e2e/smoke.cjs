@@ -6,6 +6,8 @@
 // 전역에 깔려 있거나 NODE_PATH로 찾을 수 있으면 돌고, 없으면 건너뛴다.
 // 크로미움 경로는 PW_CHROMIUM으로 줄 수 있다.
 const { spawn } = require('node:child_process')
+const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 
 let chromium
@@ -36,7 +38,7 @@ const stubSpeech = () => {
     value: {
       getVoices: () => [{ name: 'Samantha', lang: 'en-US', localService: true }],
       cancel() {},
-      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 20) },
+      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), window.__speechMs ?? 20) },
       addEventListener() {},
     },
   })
@@ -46,9 +48,45 @@ const session = (day, idx, extra = {}) => ({
   day, idx, right: 0, total: 0, wrong: [], review: {}, speak: [], combo: 0, bestCombo: 0, retries: [], warmupIds: [], ...extra,
 })
 
+/**
+ * 가짜 마이크에 흘려 넣을 말소리 비슷한 소리(WAV). 0.6초 쉬고 1초 소리 내기를
+ * 되풀이한다. 크로미움이 기본으로 내는 '삐'는 0.05초라 화면 두드리는 소리로 걸러진다.
+ */
+function voiceFile(dir) {
+  const rate = 16000
+  const n = rate * 8
+  const wav = Buffer.alloc(44 + n * 2)
+  wav.write('RIFF', 0)
+  wav.writeUInt32LE(36 + n * 2, 4)
+  wav.write('WAVEfmt ', 8)
+  wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20)
+  wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(rate, 24)
+  wav.writeUInt32LE(rate * 2, 28)
+  wav.writeUInt16LE(2, 32)
+  wav.writeUInt16LE(16, 34)
+  wav.write('data', 36)
+  wav.writeUInt32LE(n * 2, 40)
+  for (let i = 0; i < n; i += 1) {
+    const t = i / rate
+    let v = 0
+    if (t % 1.6 > 0.6) for (let h = 1; h < 12; h += 1) v += Math.sin(2 * Math.PI * (130 + 15 * Math.sin(t * 9)) * h * t) / h
+    wav.writeInt16LE(Math.round(v * 7000 * (0.6 + 0.4 * Math.sin(t * 25))), 44 + i * 2)
+  }
+  const file = path.join(dir, 'voice.wav')
+  fs.writeFileSync(file, wav)
+  return file
+}
+
 async function main() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'script-study-e2e-'))
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: ROOT, stdio: 'ignore' })
-  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
+  const browser = await chromium.launch({
+    // 진짜 마이크 대신 정해 둔 소리가 들어오는 가짜 마이크를 쓴다
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${voiceFile(tmp)}`],
+    ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+  })
   const errors = []
   try {
     for (let i = 0; i < 40; i += 1) {
@@ -60,6 +98,7 @@ async function main() {
     const open = async (seed) => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
       const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
       page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
       await page.addInitScript(stubSpeech)
       await page.addInitScript((s) => {
@@ -102,6 +141,7 @@ async function main() {
   } finally {
     await browser.close()
     server.kill()
+    fs.rmSync(tmp, { recursive: true, force: true })
   }
   console.log(say(errors.length === 0, `화면 오류 없음 ${errors.join(' | ')}`))
   process.exit(failed ? 1 : 0)

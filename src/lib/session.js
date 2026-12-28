@@ -303,7 +303,7 @@ const PRODUCE_DAY2 = 2
 // 덜 자연스러울 뿐이다(Can you tell me…? / I'll wait in the station).
 // 이런 문항을 '틀렸다'고 가르치면 거짓을 가르치게 되므로, 틀린 곳
 // 찾기에서는 언제나 맞는 문장으로만 낸다. 키는 '유닛:연습 번호'.
-const SPOT_SOFT = new Set([
+export const SPOT_SOFT = new Set([
   'g-01:0', 'g-01:3', 'g-01:5', 'g-01:6', 'g-01:8',
   'g-02:2', 'g-02:9',
   'g-03:0', 'g-03:1', 'g-03:2', 'g-03:3', 'g-03:6', 'g-03:7', 'g-03:8',
@@ -400,6 +400,18 @@ function listenAtoms(pool, day, n) {
     })
 }
 
+/**
+ * 어제 둘 중 하나로 고른 문장을 오늘은 조각으로 만든다. 방금 찾기에서 본
+ * 문장(skip)은 답이 눈에 남아 있으니 뺀다.
+ */
+function fillAtoms(u, day, n, skip) {
+  const seen = new Set(skip)
+  const pool = u.practice
+    .slice(0, GRAMMAR_DAY1)
+    .filter((q) => fillBank(q) && !seen.has(q.sentence) && seen.add(q.sentence))
+  return seededShuffle(pool, day + 9).slice(0, n).map((q) => practiceAtom(u, q, true))
+}
+
 /** 문법 유닛의 리듬. */
 function compileGrammar(atoms, u, step, day) {
   if (step === 1) {
@@ -416,10 +428,12 @@ function compileGrammar(atoms, u, step, day) {
     // 써먹기: 같은 유닛을 다른 머리로. 예전 2일차는 규칙을 다시 읽히고
     // 어제 문항 6개를 그대로 다시 풀게 해서, 문항만 바뀐 1일차였다.
     // 이제는 한 계단씩 올라간다 — 떠올리기(읽기 아님) → 귀 → 보기 없이
-    // 판단 → 새 문항(고르기 → 배열) → 입으로.
+    // 판단 → 어제 고른 문장을 손수 만들기 → 새 문항(고르기 → 배열) → 입으로.
     atoms.push({ type: 'recall', title: u.title, goal: u.goal, rule: u.present.rule, points: u.present.points })
     atoms.push(...listenAtoms(u.present.examples, day, 2))
-    atoms.push(...spotAtoms(u, day, 5))
+    const spots = spotAtoms(u, day, 4)
+    atoms.push(...spots)
+    atoms.push(...fillAtoms(u, day, 3, new Set(spots.map((a) => a.orig.sentence))))
     const fresh = u.practice.slice(GRAMMAR_DAY1)
     for (const q of seededShuffle(fresh.filter((q) => q.kind !== 'order'), day + 1)) atoms.push(practiceAtom(u, q))
     for (const q of fresh.filter((q) => q.kind === 'order')) atoms.push(practiceAtom(u, q))
@@ -508,7 +522,7 @@ function practiceAtom(u, q, hard = false) {
 }
 
 /**
- * 빈칸 직접 채우기 — 복습·시험에서는 보기 둘 중 하나를 고르는 대신,
+ * 빈칸 직접 채우기 — 둘째 날과 복습·시험에서는 보기 둘 중 하나를 고르는 대신,
  * 낱말 조각으로 빈칸을 직접 채운다. 조각은 두 보기의 낱말(am, working,
  * work)에 가짜 조각(works, is)을 더한 것. 둘 중 하나는 찍어도 반은
  * 맞지만, 조각으로 채우려면 형태를 스스로 만들어야 한다.

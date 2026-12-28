@@ -87,7 +87,11 @@
      "worked"
     ],
     "answer": "has worked",
-    "why": "since는 시작점 — 대학 이후 지금까지 이어지는 이력이라 현재완료다."
+    "why": "since는 시작점 — 대학 이후 지금까지 이어지는 이력이라 현재완료다.",
+    "tiles": [
+     "have",
+     "works"
+    ]
    },
    {
     "id": "gt-g02-2",
@@ -99,7 +103,11 @@
      "have moved"
     ],
     "answer": "moved",
-    "why": "ago는 '그때'를 못 박는 말이다. 시점이 나오면 현재완료는 못 쓴다."
+    "why": "ago는 '그때'를 못 박는 말이다. 시점이 나오면 현재완료는 못 쓴다.",
+    "tiles": [
+     "move",
+     "has"
+    ]
    },
    {
     "id": "gt-g02-3",
@@ -155,7 +163,12 @@
      "'m going to"
     ],
     "answer": "'ll",
-    "why": "피곤해 보이는 걸 지금 보고 그 자리에서 정했다 — 즉석 결정은 will. going to면 출발 전부터 정해 둔 말이 된다."
+    "why": "피곤해 보이는 걸 지금 보고 그 자리에서 정했다 — 즉석 결정은 will. going to면 출발 전부터 정해 둔 말이 된다.",
+    "tiles": [
+     "'ve",
+     "'re"
+    ],
+    "cue": "상대를 보고 지금 막 마음먹었어요"
    },
    {
     "id": "gt-g03-2",
@@ -167,7 +180,12 @@
      "'ll meet"
     ],
     "answer": "'m meeting",
-    "why": "시간까지 잡힌 약속이라 거절의 근거가 된다 — 현재진행. will을 쓰면 지금 막 정하는 말처럼 들려 핑계가 약해진다."
+    "why": "시간까지 잡힌 약속이라 거절의 근거가 된다 — 현재진행. will을 쓰면 지금 막 정하는 말처럼 들려 핑계가 약해진다.",
+    "tiles": [
+     "meets",
+     "'re"
+    ],
+    "cue": "벌써 약속을 잡아 뒀어요"
    },
    {
     "id": "gt-g03-3",
@@ -179,7 +197,12 @@
      "will"
     ],
     "answer": "'re going to",
-    "why": "출구가 눈앞에 보이는데 이 속도면 지나친다 — 증거가 보이는 예측은 be going to."
+    "why": "출구가 눈앞에 보이는데 이 속도면 지나친다 — 증거가 보이는 예측은 be going to.",
+    "tiles": [
+     "go",
+     "'m"
+    ],
+    "cue": "지나칠 것 같은 게 눈에 보여요"
    },
    {
     "id": "gt-g03-4",
@@ -222,7 +245,11 @@
      "Will"
     ],
     "answer": "Would",
-    "why": "Would you mind + -ing가 부담을 가장 덜 주는 부탁 틀이다. Will you mind라는 말은 없다."
+    "why": "Would you mind + -ing가 부담을 가장 덜 주는 부탁 틀이다. Will you mind라는 말은 없다.",
+    "tiles": [
+     "Are",
+     "Have"
+    ]
    },
    {
     "id": "gt-g04-2",
@@ -234,7 +261,11 @@
      "will"
     ],
     "answer": "could",
-    "why": "허락은 could/can/may로 구한다. will은 상대의 의지를 묻는 말이라 이 자리에 안 맞는다."
+    "why": "허락은 could/can/may로 구한다. will은 상대의 의지를 묻는 말이라 이 자리에 안 맞는다.",
+    "tiles": [
+     "would",
+     "do"
+    ]
    },
    {
     "id": "gt-g04-3",
@@ -292,7 +323,11 @@
      "does it cost"
     ],
     "answer": "costs",
-    "why": "뒤집기는 Can you tell me에서 이미 끝났다. 안에 들어간 질문은 평서문 어순 — a ticket costs."
+    "why": "뒤집기는 Can you tell me에서 이미 끝났다. 안에 들어간 질문은 평서문 어순 — a ticket costs.",
+    "tiles": [
+     "costing",
+     "costed"
+    ]
    },
    {
     "id": "gt-g05-2",
@@ -304,7 +339,11 @@
      "is"
     ],
     "answer": "if",
-    "why": "의문사 없는 질문이 문장 안으로 들어가면 if나 whether가 잇는다. is를 또 앞세우면 뒤집기를 두 번 하는 셈."
+    "why": "의문사 없는 질문이 문장 안으로 들어가면 if나 whether가 잇는다. is를 또 앞세우면 뒤집기를 두 번 하는 셈.",
+    "tiles": [
+     "does",
+     "are"
+    ]
    },
    {
     "id": "gt-g05-3",
@@ -362,7 +401,12 @@
      "the"
     ],
     "answer": "a",
-    "why": "듣는 사람이 처음 듣는 사람이니 a로 시작한다. the designer면 상대가 '어느 디자이너?' 하고 멈칫한다."
+    "why": "듣는 사람이 처음 듣는 사람이니 a로 시작한다. the designer면 상대가 '어느 디자이너?' 하고 멈칫한다.",
+    "tiles": [
+     "an",
+     "-"
+    ],
+    "cue": "듣는 사람이 모르는 디자이너예요"
    },
    {
     "id": "gt-g06-2",
@@ -374,7 +418,12 @@
      "the"
     ],
     "answer": "-",
-    "why": "고기라는 것 전반을 말하면 무관사. the meat이면 '식탁 위의 그 고기'를 안 먹는다는 말이 된다."
+    "why": "고기라는 것 전반을 말하면 무관사. the meat이면 '식탁 위의 그 고기'를 안 먹는다는 말이 된다.",
+    "tiles": [
+     "a",
+     "an"
+    ],
+    "cue": "고기라는 것은 다 안 먹어요"
    },
    {
     "id": "gt-g06-3",
@@ -430,7 +479,11 @@
      "which"
     ],
     "answer": "who",
-    "why": "사람에는 who(또는 that). which를 붙이면 사람을 물건 취급하는 느낌이 든다."
+    "why": "사람에는 who(또는 that). which를 붙이면 사람을 물건 취급하는 느낌이 든다.",
+    "tiles": [
+     "what",
+     "where"
+    ]
    },
    {
     "id": "gt-g07-2",
@@ -442,7 +495,11 @@
      "which"
     ],
     "answer": "where",
-    "why": "그 안에서 벌어진 일을 설명하면 where. which를 쓰려면 stayed at의 at까지 챙겨야 한다."
+    "why": "그 안에서 벌어진 일을 설명하면 where. which를 쓰려면 stayed at의 at까지 챙겨야 한다.",
+    "tiles": [
+     "what",
+     "who"
+    ]
    },
    {
     "id": "gt-g07-3",
@@ -498,7 +555,11 @@
      "makes"
     ],
     "answer": "is made",
-    "why": "치즈는 만들어지는 쪽이다. makes만 쓰면 치즈가 무언가를 만든다는 말이 된다."
+    "why": "치즈는 만들어지는 쪽이다. makes만 쓰면 치즈가 무언가를 만든다는 말이 된다.",
+    "tiles": [
+     "make",
+     "are"
+    ]
    },
    {
     "id": "gt-g08-2",
@@ -566,7 +627,11 @@
      "more light"
     ],
     "answer": "lighter",
-    "why": "음절 하나짜리는 -er. much가 앞에서 '훨씬'으로 차이를 키운다."
+    "why": "음절 하나짜리는 -er. much가 앞에서 '훨씬'으로 차이를 키운다.",
+    "tiles": [
+     "lightest",
+     "most"
+    ]
    },
    {
     "id": "gt-g09-2",
@@ -578,7 +643,11 @@
      "better"
     ],
     "answer": "good",
-    "why": "as ~ as 사이에는 원급이 온다. better를 넣으면 '같음'과 '더함'이 한 자리에서 부딪힌다."
+    "why": "as ~ as 사이에는 원급이 온다. better를 넣으면 '같음'과 '더함'이 한 자리에서 부딪힌다.",
+    "tiles": [
+     "best",
+     "more"
+    ]
    },
    {
     "id": "gt-g09-3",
@@ -634,7 +703,11 @@
      "will leave"
     ],
     "answer": "leave",
-    "why": "if절 안에는 will을 안 넣는다. 미래라는 표시는 뒤쪽 절의 will이 이미 맡고 있다."
+    "why": "if절 안에는 will을 안 넣는다. 미래라는 표시는 뒤쪽 절의 will이 이미 맡고 있다.",
+    "tiles": [
+     "left",
+     "leaving"
+    ]
    },
    {
     "id": "gt-g10-2",
@@ -646,7 +719,11 @@
      "will"
     ],
     "answer": "would",
-    "why": "spoke라는 과거형이 '실제로는 못한다'는 표시등이다. 상상의 짝은 would — will이면 층이 어긋난다."
+    "why": "spoke라는 과거형이 '실제로는 못한다'는 표시등이다. 상상의 짝은 would — will이면 층이 어긋난다.",
+    "tiles": [
+     "am",
+     "did"
+    ]
    },
    {
     "id": "gt-g10-3",
@@ -704,7 +781,11 @@
      "throwing"
     ],
     "answer": "to throw",
-    "why": "plan은 아직 안 한 일을 향하는 동사 — want·decide·hope와 같은 무리라 to를 받는다."
+    "why": "plan은 아직 안 한 일을 향하는 동사 — want·decide·hope와 같은 무리라 to를 받는다.",
+    "tiles": [
+     "threw",
+     "throws"
+    ]
    },
    {
     "id": "gt-g11-2",
@@ -716,7 +797,11 @@
      "to write"
     ],
     "answer": "writing",
-    "why": "finish는 -ing만 받는다. 끝낸 일은 이미 하던 일이라 앞을 향하는 to가 올 자리가 없다."
+    "why": "finish는 -ing만 받는다. 끝낸 일은 이미 하던 일이라 앞을 향하는 to가 올 자리가 없다.",
+    "tiles": [
+     "wrote",
+     "written"
+    ]
    },
    {
     "id": "gt-g11-3",
@@ -772,7 +857,11 @@
      "in"
     ],
     "answer": "on",
-    "why": "날짜는 달력의 한 칸을 차지하는 하루라 on. 월만 말하면 in July로 넓어진다."
+    "why": "날짜는 달력의 한 칸을 차지하는 하루라 on. 월만 말하면 in July로 넓어진다.",
+    "tiles": [
+     "at",
+     "to"
+    ]
    },
    {
     "id": "gt-g12-2",

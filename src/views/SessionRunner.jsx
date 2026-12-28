@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Swipe from './Swipe.jsx'
 import { ProduceLadder, TrafficLight } from './Speak.jsx'
 import ListenButton from './Listen.jsx'
+import { Compare, RecordButton, useRecording } from './Record.jsx'
 import Icon from './Icon.jsx'
 import { Ask, Next, Picks, Plays, Result, Say, Screen } from './LessonKit.jsx'
 import { canSpeak } from '../lib/tts.js'
@@ -16,7 +17,7 @@ import { gradedToday } from '../lib/today.js'
 import { cardsFromMidExpressions } from '../lib/deck.js'
 import { addUnitCards } from '../lib/unitCards.js'
 import { PLAN_DAYS, chapterLabel, completeDay, dayMood, dayTitle, itemDone, unitLabel } from '../lib/plan.js'
-import { CHAPTER_WORDS, REWINDABLE, advanceSession, endSession, pauseSession, readSecs, remainingSecs, rewindSession } from '../lib/session.js'
+import { CHAPTER_WORDS, REWINDABLE, advanceSession, endSession, fillBlank, pauseSession, readSecs, remainingSecs, rewindSession } from '../lib/session.js'
 import { weekStreak } from '../lib/streak.js'
 import { compileDay } from '../lib/compileDay.js'
 import { addMistakeCards, cardsFromGrammarWrong, cardsFromQuizWrong, cardsFromSpeakWrong } from '../lib/mistakes.js'
@@ -717,7 +718,7 @@ function Slot({ words, onRemove, checked, empty }) {
         <span className="hint">{empty}</span>
       ) : (
         words.map((w, i) => (
-          <button key={`${w}-${i}`} className={`quiz__piece ${cls}`} disabled={Boolean(checked)} onClick={() => onRemove(i)}>{w}</button>
+          <button key={`${w}-${i}`} className={`quiz__piece ${cls}`} disabled={Boolean(checked)} onClick={() => onRemove(i)}>{pieceName(w)}</button>
         ))
       )}
     </div>
@@ -730,7 +731,7 @@ function Bank({ bank, picked, onPick }) {
     <div className="quiz__bank">
       {bank.map((w, i) =>
         picked.includes(i) ? null : (
-          <button key={i} className="quiz__piece" onClick={() => onPick([...picked, i])}>{w}</button>
+          <button key={i} className="quiz__piece" onClick={() => onPick([...picked, i])}>{pieceName(w)}</button>
         )
       )}
     </div>
@@ -794,12 +795,28 @@ function Dictation({ atom, day = 0, combo = 0, onNext }) {
   )
 }
 
-/** 빈칸이 있는 문장. */
+/** '-'는 관사 자리를 비우는 보기다. */
+const pieceName = (w) => (w === '-' ? '아무것도 안 붙여요' : w)
+
+/** 빈칸이 있는 문장. 'll·'ve 같은 줄임은 앞 낱말에 붙인다. */
 function Blank({ sentence, fill }) {
-  const [pre, post] = sentence.split('___')
+  const [head, post] = sentence.split('___')
+  const pre = fill?.startsWith("'") ? head.trimEnd() : head
   return (
     <p className={`say${sentence.length > 85 ? ' say--mid' : ''}`} lang="en">
       {pre}<span className="quiz__blank">{fill || '      '}</span>{post}
+    </p>
+  )
+}
+
+/** 빈칸에 정답을 넣은 문장. 넣은 자리를 칠한다. */
+function FilledIn({ sentence, answer }) {
+  const { tokens, span } = fillBlank(sentence, answer)
+  return (
+    <p className="say say--mid" lang="en">
+      {tokens.map((w, i) => (
+        <Fragment key={i}>{i > 0 && ' '}{span.includes(i) ? <mark>{w}</mark> : w}</Fragment>
+      ))}
     </p>
   )
 }
@@ -818,7 +835,6 @@ function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
   const correct = done && picked === q.answer
   const first = atom.source === 'discover'
   const blank = q.sentence.includes('___')
-  const name = (c) => (c === '-' ? '아무것도 안 붙여요' : c)
 
   return (
     <Screen
@@ -828,7 +844,7 @@ function QuizChoice({ atom, day = 0, combo = 0, onNext }) {
       result={done}
       foot={
         <>
-          <Picks choices={choices} answer={q.answer} picked={picked} onPick={setPicked} label={name} />
+          <Picks choices={choices} answer={q.answer} picked={picked} onPick={setPicked} label={pieceName} />
           {done && (
             <Result
               correct={correct}
@@ -885,7 +901,7 @@ function QuizFill({ atom, day = 0, combo = 0, onNext }) {
             combo={combo}
             onNext={() => onNext({ correct: checked.correct, wrongRef: checked.correct ? null : wrongRefOf(atom, q), reviewUnit: atom.reviewUnit ?? null })}
           >
-            {!checked.correct && <p className="say say--mid" lang="en">{q.sentence.split('___')[0]}<mark>{q.answer}</mark>{q.sentence.split('___')[1]}</p>}
+            {!checked.correct && <FilledIn sentence={q.sentence} answer={q.answer} />}
             <p>{q.q && <b className="quiz__tag">{tagOf(q.q)} · </b>}{q.why}</p>
           </Result>
         ) : (
@@ -897,7 +913,8 @@ function QuizFill({ atom, day = 0, combo = 0, onNext }) {
       }
     >
       <p className="ask__sub">조각을 눌러 빈칸을 채워 보세요</p>
-      <Blank sentence={q.sentence} fill={said} />
+      {q.cue && <p className="say__ko">{q.cue}</p>}
+      <Blank sentence={q.sentence} fill={said === '-' ? ' ' : said} />
       <Slot
         words={words}
         checked={checked}
@@ -961,6 +978,7 @@ function QuizOrder({ atom, combo = 0, onNext }) {
 /** 떠올려 말하기 — 뜻을 보고 원문을 입으로 되살린 뒤 대조한다. */
 function Recite({ anchor, title = '떠올려 말하기', onNext }) {
   const [open, setOpen] = useState(false)
+  const rec = useRecording(anchor.en)
   const chip = title.split(' — ')[0]
   return (
     <Screen
@@ -970,7 +988,10 @@ function Recite({ anchor, title = '떠올려 말하기', onNext }) {
         open ? (
           <TrafficLight onPick={(grade) => onNext({ speak: { kind: 'recite', en: anchor.en, ko: anchor.ko, grade } })} />
         ) : (
-          <Next onClick={() => setOpen(true)}>말해 봤어요</Next>
+          <>
+            <RecordButton rec={rec} onDone={() => setOpen(true)} />
+            <Next disabled={rec.status === 'recording'} onClick={() => setOpen(true)}>말해 봤어요</Next>
+          </>
         )
       }
     >
@@ -978,7 +999,8 @@ function Recite({ anchor, title = '떠올려 말하기', onNext }) {
         <>
           <Say en={anchor.en} />
           <p className="say__ko">{anchor.ko}</p>
-          <Plays text={anchor.en} autoPlay label="다시 듣기" />
+          <Plays text={anchor.en} autoPlay={!rec.ready} label="다시 듣기" />
+          <Compare rec={rec} autoPlay />
         </>
       ) : (
         <>
@@ -996,6 +1018,7 @@ function Recite({ anchor, title = '떠올려 말하기', onNext }) {
  */
 function Shadow({ anchor, quick = false, onNext }) {
   const [stage, setStage] = useState(0)
+  const rec = useRecording(anchor.en)
   const chip = quick ? '오늘의 한 문장' : `따라 말하기 ${Math.min(stage, 2) + 1}/3`
   const step = ['듣고 따라 말하기', '첫 글자만 보고 말하기', '뜻만 보고 말하기', '맞춰 보기'][stage]
   return (
@@ -1006,9 +1029,12 @@ function Shadow({ anchor, quick = false, onNext }) {
         stage === 3 ? (
           <TrafficLight onPick={(grade) => onNext({ speak: { kind: 'shadow', en: anchor.en, ko: anchor.ko, grade } })} />
         ) : (
-          <Next onClick={() => setStage(stage === 0 && quick ? 2 : stage + 1)}>
-            {stage === 0 ? '따라 말했어요' : '말해 봤어요'}
-          </Next>
+          <>
+            {stage === 2 && <RecordButton rec={rec} onDone={() => setStage(3)} />}
+            <Next disabled={rec.status === 'recording'} onClick={() => { rec.hush(); setStage(stage === 0 && quick ? 2 : stage + 1) }}>
+              {stage === 0 ? '따라 말했어요' : '말해 봤어요'}
+            </Next>
+          </>
         )
       }
     >
@@ -1017,7 +1043,10 @@ function Shadow({ anchor, quick = false, onNext }) {
       {stage === 2 ? <Ask>{anchor.ko}</Ask> : <p className="say__ko">{anchor.ko}</p>}
       {/* 따라 말하기는 소리를 그림자처럼 따라가는 것 — 듣는 소리가 먼저다 */}
       {stage === 0 && <Plays text={anchor.en} autoPlay label="다시 듣기" />}
-      {stage === 3 && <Plays text={anchor.en} autoPlay label="다시 듣기" />}
+      {stage === 3 && <Plays text={anchor.en} autoPlay={!rec.ready} label="다시 듣기" />}
+      {/* 보면서 따라 할 때는 발음을, 안 보고 말한 뒤에는 막힌 곳을 견준다 */}
+      {stage === 0 && <Compare rec={rec} />}
+      {stage === 3 && <Compare rec={rec} autoPlay />}
       {stage < 3 && <p className="ask__sub">{['들리는 대로 소리 내어 따라 하세요', '첫 글자를 단서로 끝까지 말해 보세요', '이번엔 안 보고 영어로 말해 보세요'][stage]}</p>}
     </Screen>
   )

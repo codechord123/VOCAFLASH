@@ -80,6 +80,7 @@ const PATHS = {
     </>
   ),
   text: <path d="M5 7V5h14v2M12 5v14M9 19h6" />,
+  stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />,
   mic: (
     <>
       <rect x="9" y="3.5" width="6" height="11" rx="3" />

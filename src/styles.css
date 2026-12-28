@@ -1792,3 +1792,17 @@ html.is-focus .flashcard { background: var(--surface-2); }
 html:not(.is-focus) .picks .quiz__piece:not(.is-right, .is-wrong),
 html:not(.is-focus) .two--picks .quiz__piece:not(.is-right, .is-wrong) { background: var(--surface); }
 html:not(.is-focus) .panel .picks .quiz__piece:not(.is-right, .is-wrong) { background: var(--fill); }
+
+/* 녹음해서 비교하기 */
+.btn--rec { background: var(--again-soft); color: var(--again); font-variant-numeric: tabular-nums; }
+.btn .icon { flex: none; }
+.compare { display: grid; gap: 12px; justify-items: start; }
+.compare__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.compare__pair span { padding: 8px 0; border-radius: 12px; background: var(--surface); text-align: center; font-size: 15px; font-weight: 600; color: var(--text-faint); transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.compare__pair .is-on { background: var(--accent); color: var(--on-accent); }
+.compare p { margin: 0; font-size: 15px; }
+.compare > .btn--ghost { margin: -4px 0 -8px -12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn--rec .icon { animation: rec-pulse 1.2s ease-in-out infinite; }
+  @keyframes rec-pulse { 50% { opacity: 0.35; } }
+}

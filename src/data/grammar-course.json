@@ -51,7 +51,8 @@
      "tiles": [
       "works",
       "is"
-     ]
+     ],
+     "cue": "직업이 뭔지 말해요"
     },
     {
      "kind": "choice",
@@ -96,7 +97,8 @@
      "tiles": [
       "stays",
       "was"
-     ]
+     ],
+     "cue": "집을 구할 때까지 잠깐이에요"
     },
     {
      "kind": "order",
@@ -127,7 +129,8 @@
      "tiles": [
       "walk",
       "are"
-     ]
+     ],
+     "cue": "늘 하는 습관이에요"
     },
     {
      "kind": "choice",
@@ -142,7 +145,8 @@
      "tiles": [
       "drink",
       "are"
-     ]
+     ],
+     "cue": "늘 하는 습관이에요"
     },
     {
      "kind": "choice",
@@ -172,7 +176,8 @@
      "tiles": [
       "watches",
       "was"
-     ]
+     ],
+     "cue": "요즘 한동안 그래요"
     },
     {
      "kind": "choice",
@@ -391,7 +396,11 @@
       "have met"
      ],
      "answer": "met",
-     "why": "in 2019처럼 시점이 나오면 현재완료를 쓸 수 없다."
+     "why": "in 2019처럼 시점이 나오면 현재완료를 쓸 수 없다.",
+     "tiles": [
+      "meet",
+      "has"
+     ]
     },
     {
      "kind": "choice",
@@ -402,7 +411,11 @@
       "Did"
      ],
      "answer": "Have",
-     "why": "ever와 짝을 이루는 것은 현재완료다. Did를 쓰면 특정한 그때를 묻는 말이 된다."
+     "why": "ever와 짝을 이루는 것은 현재완료다. Did를 쓰면 특정한 그때를 묻는 말이 된다.",
+     "tiles": [
+      "Has",
+      "Were"
+     ]
     },
     {
      "kind": "choice",
@@ -413,7 +426,12 @@
       "didn't see"
      ],
      "answer": "haven't seen",
-     "why": "for + 기간은 지금까지 이어진 시간을 뜻해 현재완료와 붙는다."
+     "why": "for + 기간은 지금까지 이어진 시간을 뜻해 현재완료와 붙는다.",
+     "tiles": [
+      "saw",
+      "don't"
+     ],
+     "cue": "구 년째 서로 못 보고 있어요"
     },
     {
      "kind": "choice",
@@ -424,7 +442,12 @@
       "has gone"
      ],
      "answer": "has been",
-     "why": "has gone to는 가서 아직 거기 있다는 뜻이라 '두 번'과 안 맞는다."
+     "why": "has gone to는 가서 아직 거기 있다는 뜻이라 '두 번'과 안 맞는다.",
+     "tiles": [
+      "have",
+      "was"
+     ],
+     "cue": "다녀와서 지금은 여기 있어요"
     },
     {
      "kind": "order",
@@ -451,7 +474,11 @@
       "did"
      ],
      "answer": "have",
-     "why": "just·already·yet은 현재완료와 짝을 이룬다."
+     "why": "just·already·yet은 현재완료와 짝을 이룬다.",
+     "tiles": [
+      "has",
+      "do"
+     ]
     },
     {
      "kind": "choice",
@@ -462,7 +489,11 @@
       "have met"
      ],
      "answer": "met",
-     "why": "ago는 '그때'를 못 박는 말이다. 시점이 박히면 과거시제."
+     "why": "ago는 '그때'를 못 박는 말이다. 시점이 박히면 과거시제.",
+     "tiles": [
+      "meet",
+      "has"
+     ]
     },
     {
      "kind": "choice",
@@ -473,7 +504,11 @@
       "didn't"
      ],
      "answer": "haven't",
-     "why": "yet은 '지금까지도 아직'이라는 말 — 지금 상태를 겨누니 현재완료다."
+     "why": "yet은 '지금까지도 아직'이라는 말 — 지금 상태를 겨누니 현재완료다.",
+     "tiles": [
+      "don't",
+      "hasn't"
+     ]
     },
     {
      "kind": "choice",
@@ -484,7 +519,11 @@
       "lived"
      ],
      "answer": "has lived",
-     "why": "since는 시작점 — 3월부터 지금까지 이어지는 일이라 현재완료다."
+     "why": "since는 시작점 — 3월부터 지금까지 이어지는 일이라 현재완료다.",
+     "tiles": [
+      "have",
+      "live"
+     ]
     },
     {
      "kind": "choice",
@@ -702,7 +741,12 @@
       "'m going to"
      ],
      "answer": "'ll",
-     "why": "전화벨을 듣고 그 자리에서 정한 일이라 will이다."
+     "why": "전화벨을 듣고 그 자리에서 정한 일이라 will이다.",
+     "tiles": [
+      "'ve",
+      "'re"
+     ],
+     "cue": "전화벨을 듣고 지금 막 마음먹었어요"
     },
     {
      "kind": "choice",
@@ -713,7 +757,12 @@
       "will"
      ],
      "answer": "am going to",
-     "why": "next month라는 계획이 이미 서 있으니 be going to."
+     "why": "next month라는 계획이 이미 서 있으니 be going to.",
+     "tiles": [
+      "go",
+      "is"
+     ],
+     "cue": "전부터 마음먹은 일이에요"
     },
     {
      "kind": "choice",
@@ -724,7 +773,12 @@
       "will see"
      ],
      "answer": "am seeing",
-     "why": "만나기로 이미 정해진 약속에는 현재진행을 쓴다."
+     "why": "만나기로 이미 정해진 약속에는 현재진행을 쓴다.",
+     "tiles": [
+      "sees",
+      "is"
+     ],
+     "cue": "벌써 약속을 잡아 뒀어요"
     },
     {
      "kind": "choice",
@@ -735,7 +789,12 @@
       "will"
      ],
      "answer": "are going to",
-     "why": "지금 미끄러지는 게 보이니 be going to. will은 근거 없는 짐작 쪽이다."
+     "why": "지금 미끄러지는 게 보이니 be going to. will은 근거 없는 짐작 쪽이다.",
+     "tiles": [
+      "go",
+      "is"
+     ],
+     "cue": "떨어뜨릴 것 같은 게 눈에 보여요"
     },
     {
      "kind": "choice",
@@ -746,7 +805,11 @@
       "will get"
      ],
      "answer": "get",
-     "why": "when·if가 이끄는 절에서는 미래여도 현재시제를 쓴다."
+     "why": "when·if가 이끄는 절에서는 미래여도 현재시제를 쓴다.",
+     "tiles": [
+      "gets",
+      "getting"
+     ]
     },
     {
      "kind": "order",
@@ -773,7 +836,12 @@
       "'m going to"
      ],
      "answer": "'ll",
-     "why": "추운 걸 지금 느끼고 그 자리에서 정했다 — 즉석 결정은 will."
+     "why": "추운 걸 지금 느끼고 그 자리에서 정했다 — 즉석 결정은 will.",
+     "tiles": [
+      "'ve",
+      "'re"
+     ],
+     "cue": "춥다고 느끼고 지금 막 마음먹었어요"
     },
     {
      "kind": "choice",
@@ -784,7 +852,12 @@
       "will leave"
      ],
      "answer": "leaves",
-     "why": "기차 시간표는 내 의지가 아니라 이미 짜인 일정 — 미래여도 현재시제로 말한다."
+     "why": "기차 시간표는 내 의지가 아니라 이미 짜인 일정 — 미래여도 현재시제로 말한다.",
+     "tiles": [
+      "leaving",
+      "are"
+     ],
+     "cue": "시간표에 정해져 있어요"
     },
     {
      "kind": "choice",
@@ -795,7 +868,12 @@
       "will"
      ],
      "answer": "are going to",
-     "why": "광고까지 냈다는 건 전부터 정해 둔 일이라는 뜻 — be going to."
+     "why": "광고까지 냈다는 건 전부터 정해 둔 일이라는 뜻 — be going to.",
+     "tiles": [
+      "go",
+      "is"
+     ],
+     "cue": "벌써 움직이기 시작한 계획이에요"
     },
     {
      "kind": "choice",
@@ -806,7 +884,11 @@
       "will rain"
      ],
      "answer": "rains",
-     "why": "if·when이 이끄는 절 안에서는 미래 일도 현재시제로 쓴다. will은 바깥 문장 몫이다."
+     "why": "if·when이 이끄는 절 안에서는 미래 일도 현재시제로 쓴다. will은 바깥 문장 몫이다.",
+     "tiles": [
+      "rained",
+      "raining"
+     ]
     },
     {
      "kind": "choice",
@@ -1011,7 +1093,12 @@
       "Can"
      ],
      "answer": "Could",
-     "why": "둘 다 통하지만 could가 한 발 물러선 말이라 낯선 사람에게 어울린다."
+     "why": "둘 다 통하지만 could가 한 발 물러선 말이라 낯선 사람에게 어울린다.",
+     "tiles": [
+      "Do",
+      "Are"
+     ],
+     "cue": "처음 보는 사람에게 아주 공손하게 물어요"
     },
     {
      "kind": "choice",
@@ -1022,7 +1109,11 @@
       "Do"
      ],
      "answer": "Would",
-     "why": "Would you like ~?가 권유의 정중한 형태다. Do you like는 취향을 묻는 다른 말이 된다."
+     "why": "Would you like ~?가 권유의 정중한 형태다. Do you like는 취향을 묻는 다른 말이 된다.",
+     "tiles": [
+      "Are",
+      "Will"
+     ]
     },
     {
      "kind": "choice",
@@ -1044,7 +1135,12 @@
       "will"
      ],
      "answer": "might",
-     "why": "확실하지 않은 일에는 might. will은 단정에 가깝다."
+     "why": "확실하지 않은 일에는 might. will은 단정에 가깝다.",
+     "tiles": [
+      "am",
+      "was"
+     ],
+     "cue": "늦을 수도 있고 아닐 수도 있어요"
     },
     {
      "kind": "order",
@@ -1071,7 +1167,11 @@
       "Will"
      ],
      "answer": "May",
-     "why": "허락은 may/can/could로 구한다. will은 의지를 묻는 말이라 어색하다."
+     "why": "허락은 may/can/could로 구한다. will은 의지를 묻는 말이라 어색하다.",
+     "tiles": [
+      "Am",
+      "Would"
+     ]
     },
     {
      "kind": "choice",
@@ -1082,7 +1182,12 @@
       "Will"
      ],
      "answer": "Could",
-     "why": "possibly와 짝을 이루는 건 could다. 부탁이 무거울수록 조동사를 뒤로 물리고 말을 늘린다."
+     "why": "possibly와 짝을 이루는 건 could다. 부탁이 무거울수록 조동사를 뒤로 물리고 말을 늘린다.",
+     "tiles": [
+      "Do",
+      "Are"
+     ],
+     "cue": "어려운 부탁이라 한 발 물러서서 말해요"
     },
     {
      "kind": "choice",
@@ -1093,7 +1198,11 @@
       "to close"
      ],
      "answer": "closing",
-     "why": "mind 뒤에는 -ing만 온다. mind to close라는 말은 없다."
+     "why": "mind 뒤에는 -ing만 온다. mind to close라는 말은 없다.",
+     "tiles": [
+      "closed",
+      "closes"
+     ]
     },
     {
      "kind": "choice",
@@ -1104,7 +1213,11 @@
       "Will"
      ],
      "answer": "Would",
-     "why": "권유는 Would you like to가 기본 틀이다. Will you는 의지를 묻는 직설이라 부담을 준다."
+     "why": "권유는 Would you like to가 기본 틀이다. Will you는 의지를 묻는 직설이라 부담을 준다.",
+     "tiles": [
+      "Do",
+      "Are"
+     ]
     },
     {
      "kind": "choice",
@@ -1115,7 +1228,11 @@
       "must"
      ],
      "answer": "might",
-     "why": "올지 안 올지 모르면 might. must는 '틀림없이 온다'는 단정이다."
+     "why": "올지 안 올지 모르면 might. must는 '틀림없이 온다'는 단정이다.",
+     "tiles": [
+      "is",
+      "has"
+     ]
     },
     {
      "kind": "choice",
@@ -1353,7 +1470,11 @@
       "is it"
      ],
      "answer": "is",
-     "why": "간접의문문은 평서문 어순이다. where is it처럼 뒤집으면 안 된다."
+     "why": "간접의문문은 평서문 어순이다. where is it처럼 뒤집으면 안 된다.",
+     "tiles": [
+      "are",
+      "does"
+     ]
     },
     {
      "kind": "choice",
@@ -1364,7 +1485,11 @@
       "does"
      ],
      "answer": "if",
-     "why": "yes/no 질문이 안으로 들어가면 if나 whether로 잇는다."
+     "why": "yes/no 질문이 안으로 들어가면 if나 whether로 잇는다.",
+     "tiles": [
+      "is",
+      "do"
+     ]
     },
     {
      "kind": "choice",
@@ -1375,7 +1500,11 @@
       "don't you"
      ],
      "answer": "haven't you",
-     "why": "앞에 쓰인 조동사(have)를 그대로 받아 부정으로 되묻는다."
+     "why": "앞에 쓰인 조동사(have)를 그대로 받아 부정으로 되묻는다.",
+     "tiles": [
+      "hasn't",
+      "aren't"
+     ]
     },
     {
      "kind": "choice",
@@ -1386,7 +1515,11 @@
       "Is"
      ],
      "answer": "Does",
-     "why": "일반동사 질문에는 do/does가 앞에 선다. 이때 본동사는 원형으로 돌아간다."
+     "why": "일반동사 질문에는 do/does가 앞에 선다. 이때 본동사는 원형으로 돌아간다.",
+     "tiles": [
+      "Do",
+      "Has"
+     ]
     },
     {
      "kind": "order",
@@ -1413,7 +1546,11 @@
       "Who did"
      ],
      "answer": "Who",
-     "why": "who가 주어 자리면 do를 넣지 않는다. Who did는 목적어를 물을 때다."
+     "why": "who가 주어 자리면 do를 넣지 않는다. Who did는 목적어를 물을 때다.",
+     "tiles": [
+      "does",
+      "was"
+     ]
     },
     {
      "kind": "choice",
@@ -1424,7 +1561,11 @@
       "does it open"
      ],
      "answer": "opens",
-     "why": "I'm not sure 안으로 들어간 질문은 평서문 어순 — 주어 다음에 동사가 그대로 온다."
+     "why": "I'm not sure 안으로 들어간 질문은 평서문 어순 — 주어 다음에 동사가 그대로 온다.",
+     "tiles": [
+      "opening",
+      "opened"
+     ]
     },
     {
      "kind": "choice",
@@ -1435,7 +1576,11 @@
       "is"
      ],
      "answer": "if",
-     "why": "의문사가 없는 질문이 안으로 들어가면 if가 잇는다. is를 또 앞에 세우면 뒤집기를 두 번 하는 셈이다."
+     "why": "의문사가 없는 질문이 안으로 들어가면 if가 잇는다. is를 또 앞에 세우면 뒤집기를 두 번 하는 셈이다.",
+     "tiles": [
+      "does",
+      "do"
+     ]
     },
     {
      "kind": "choice",
@@ -1446,7 +1591,12 @@
       "is it"
      ],
      "answer": "isn't it",
-     "why": "앞이 긍정이면 뒤는 부정으로 되받는다. is it?으로 받으면 정말 몰라서 묻는 말이 된다."
+     "why": "앞이 긍정이면 뒤는 부정으로 되받는다. is it?으로 받으면 정말 몰라서 묻는 말이 된다.",
+     "tiles": [
+      "doesn't",
+      "wasn't"
+     ],
+     "cue": "맞장구를 바라며 말해요"
     },
     {
      "kind": "choice",
@@ -1457,7 +1607,11 @@
       "Are"
      ],
      "answer": "Do",
-     "why": "take는 일반동사 — be가 아니라 do가 앞에 선다. Are you take는 만들 수 없는 문장이다."
+     "why": "take는 일반동사 — be가 아니라 do가 앞에 선다. Are you take는 만들 수 없는 문장이다.",
+     "tiles": [
+      "Is",
+      "Does"
+     ]
     },
     {
      "kind": "choice",
@@ -1665,7 +1819,12 @@
       "the"
      ],
      "answer": "a",
-     "why": "듣는 사람이 어떤 책인지 모르니 a로 시작한다."
+     "why": "듣는 사람이 어떤 책인지 모르니 a로 시작한다.",
+     "tiles": [
+      "an",
+      "-"
+     ],
+     "cue": "처음 꺼내는 책이에요"
     },
     {
      "kind": "choice",
@@ -1676,7 +1835,12 @@
       "-"
      ],
      "answer": "a",
-     "why": "영어는 직업 앞에 관사를 반드시 붙인다. She's teacher는 틀린 문장이다."
+     "why": "영어는 직업 앞에 관사를 반드시 붙인다. She's teacher는 틀린 문장이다.",
+     "tiles": [
+      "an",
+      "the"
+     ],
+     "cue": "직업을 말해요"
     },
     {
      "kind": "choice",
@@ -1687,7 +1851,12 @@
       "The"
      ],
      "answer": "-",
-     "why": "음악 전반을 뜻하면 무관사다. The music은 '아까 그 음악'이 된다."
+     "why": "음악 전반을 뜻하면 무관사다. The music은 '아까 그 음악'이 된다.",
+     "tiles": [
+      "A",
+      "An"
+     ],
+     "cue": "음악이라는 것 전체를 말해요"
     },
     {
      "kind": "choice",
@@ -1698,7 +1867,12 @@
       "a"
      ],
      "answer": "the",
-     "why": "이 방의 그 창문이라 서로 안다. a window는 '아무 창문이나'가 된다."
+     "why": "이 방의 그 창문이라 서로 안다. a window는 '아무 창문이나'가 된다.",
+     "tiles": [
+      "an",
+      "-"
+     ],
+     "cue": "둘 다 아는 그 창문이에요"
     },
     {
      "kind": "choice",
@@ -1709,7 +1883,12 @@
       "the"
      ],
      "answer": "-",
-     "why": "공부하러 다니는 것이면 무관사. the school은 건물을 가리킨다."
+     "why": "공부하러 다니는 것이면 무관사. the school은 건물을 가리킨다.",
+     "tiles": [
+      "a",
+      "an"
+     ],
+     "cue": "공부하러 다녀요"
     },
     {
      "kind": "order",
@@ -1738,7 +1917,12 @@
       "the"
      ],
      "answer": "a",
-     "why": "듣는 사람이 처음 듣는 호텔이다. 처음 꺼낼 때는 a — the로 시작하면 상대가 '어느 호텔?' 하고 멈칫한다."
+     "why": "듣는 사람이 처음 듣는 호텔이다. 처음 꺼낼 때는 a — the로 시작하면 상대가 '어느 호텔?' 하고 멈칫한다.",
+     "tiles": [
+      "an",
+      "-"
+     ],
+     "cue": "처음 꺼내는 호텔이에요"
     },
     {
      "kind": "choice",
@@ -1749,7 +1933,12 @@
       "a"
      ],
      "answer": "the",
-     "why": "방금 말한 그 커피다. 두 번째부터는 the로 받는다 — a coffee면 또 다른 커피가 등장한 셈이 된다."
+     "why": "방금 말한 그 커피다. 두 번째부터는 the로 받는다 — a coffee면 또 다른 커피가 등장한 셈이 된다.",
+     "tiles": [
+      "an",
+      "-"
+     ],
+     "cue": "방금 산 그 커피예요"
     },
     {
      "kind": "choice",
@@ -1760,7 +1949,11 @@
       "a"
      ],
      "answer": "the",
-     "why": "달은 하나뿐이라 말 안 해도 서로 무엇인지 안다. sun·sky·world도 같은 무리다."
+     "why": "달은 하나뿐이라 말 안 해도 서로 무엇인지 안다. sun·sky·world도 같은 무리다.",
+     "tiles": [
+      "an",
+      "-"
+     ]
     },
     {
      "kind": "choice",
@@ -1771,7 +1964,12 @@
       "A"
      ],
      "answer": "-",
-     "why": "커피라는 것 전반을 말하면 무관사. A coffee는 '커피 한 잔'이라 주문할 때의 말이 된다."
+     "why": "커피라는 것 전반을 말하면 무관사. A coffee는 '커피 한 잔'이라 주문할 때의 말이 된다.",
+     "tiles": [
+      "The",
+      "An"
+     ],
+     "cue": "커피라는 것 전체를 말해요"
     },
     {
      "kind": "choice",
@@ -1980,7 +2178,11 @@
       "which"
      ],
      "answer": "who",
-     "why": "사람에는 who(또는 that). which는 사물에만 쓴다."
+     "why": "사람에는 who(또는 that). which는 사물에만 쓴다.",
+     "tiles": [
+      "what",
+      "where"
+     ]
     },
     {
      "kind": "choice",
@@ -1991,7 +2193,11 @@
       "who"
      ],
      "answer": "that",
-     "why": "사물이라 that이고, 목적어 자리라 아예 빼도 된다 — The film we saw..."
+     "why": "사물이라 that이고, 목적어 자리라 아예 빼도 된다 — The film we saw...",
+     "tiles": [
+      "what",
+      "where"
+     ]
     },
     {
      "kind": "choice",
@@ -2002,7 +2208,11 @@
       "-"
      ],
      "answer": "who",
-     "why": "speaks의 주어 자리라 빼면 문장이 무너진다."
+     "why": "speaks의 주어 자리라 빼면 문장이 무너진다.",
+     "tiles": [
+      "which",
+      "what"
+     ]
     },
     {
      "kind": "choice",
@@ -2013,7 +2223,11 @@
       "that"
      ],
      "answer": "who",
-     "why": "쉼표가 붙은 덧붙임 절에는 that을 쓰지 않는다."
+     "why": "쉼표가 붙은 덧붙임 절에는 that을 쓰지 않는다.",
+     "tiles": [
+      "which",
+      "what"
+     ]
     },
     {
      "kind": "order",
@@ -2040,7 +2254,11 @@
       "which"
      ],
      "answer": "where",
-     "why": "장소이면서 그 안에서 벌어진 일을 설명하면 where를 쓴다."
+     "why": "장소이면서 그 안에서 벌어진 일을 설명하면 where를 쓴다.",
+     "tiles": [
+      "what",
+      "who"
+     ]
     },
     {
      "kind": "choice",
@@ -2051,7 +2269,11 @@
       "who"
      ],
      "answer": "that",
-     "why": "사물이라 that(또는 which). was playing의 주어 자리라 생략도 못 한다."
+     "why": "사물이라 that(또는 which). was playing의 주어 자리라 생략도 못 한다.",
+     "tiles": [
+      "what",
+      "where"
+     ]
     },
     {
      "kind": "choice",
@@ -2062,7 +2284,11 @@
       "what"
      ],
      "answer": "that",
-     "why": "what은 앞의 명사를 받지 못한다. everything이 이미 있으니 that — 회화에서는 아예 빼고 Everything you said가 더 흔하다."
+     "why": "what은 앞의 명사를 받지 못한다. everything이 이미 있으니 that — 회화에서는 아예 빼고 Everything you said가 더 흔하다.",
+     "tiles": [
+      "who",
+      "where"
+     ]
     },
     {
      "kind": "choice",
@@ -2073,7 +2299,11 @@
       "which"
      ],
      "answer": "where",
-     "why": "그 안에서 벌어진 일을 설명하면 where. which를 쓰려면 grew up in의 in까지 챙겨야 한다."
+     "why": "그 안에서 벌어진 일을 설명하면 where. which를 쓰려면 grew up in의 in까지 챙겨야 한다.",
+     "tiles": [
+      "what",
+      "who"
+     ]
     },
     {
      "kind": "choice",
@@ -2084,7 +2314,11 @@
       "which"
      ],
      "answer": "-",
-     "why": "told의 목적어 자리라 통째로 빼도 된다(who를 써도 된다). which는 사람에 못 쓴다."
+     "why": "told의 목적어 자리라 통째로 빼도 된다(who를 써도 된다). which는 사람에 못 쓴다.",
+     "tiles": [
+      "what",
+      "where"
+     ]
     },
     {
      "kind": "choice",
@@ -2260,7 +2494,11 @@
       "stole"
      ],
      "answer": "was stolen",
-     "why": "누가 훔쳤는지 모르니 수동. stole은 '내 폰이 무언가를 훔쳤다'가 된다."
+     "why": "누가 훔쳤는지 모르니 수동. stole은 '내 폰이 무언가를 훔쳤다'가 된다.",
+     "tiles": [
+      "were",
+      "steal"
+     ]
     },
     {
      "kind": "choice",
@@ -2271,7 +2509,11 @@
       "was happened"
      ],
      "answer": "happened",
-     "why": "happen은 목적어를 안 받는 동사라 수동태 자체가 없다. was happened는 늘 틀린다."
+     "why": "happen은 목적어를 안 받는 동사라 수동태 자체가 없다. was happened는 늘 틀린다.",
+     "tiles": [
+      "happen",
+      "is"
+     ]
     },
     {
      "kind": "choice",
@@ -2282,7 +2524,11 @@
       "surprising"
      ],
      "answer": "surprised",
-     "why": "내가 놀란 것이면 -ed. -ing는 그것이 남을 놀라게 한다는 뜻이다."
+     "why": "내가 놀란 것이면 -ed. -ing는 그것이 남을 놀라게 한다는 뜻이다.",
+     "tiles": [
+      "surprise",
+      "surprises"
+     ]
     },
     {
      "kind": "choice",
@@ -2322,7 +2568,12 @@
       "was made"
      ],
      "answer": "made",
-     "why": "행위자를 묻는 질문이라 수동으로 만들 이유가 없다."
+     "why": "행위자를 묻는 질문이라 수동으로 만들 이유가 없다.",
+     "tiles": [
+      "make",
+      "were"
+     ],
+     "cue": "만든 사람이 누군지 물어요"
     },
     {
      "kind": "choice",
@@ -2333,7 +2584,11 @@
       "built"
      ],
      "answer": "was built",
-     "why": "다리는 지어진 쪽이다. built만 쓰면 다리가 무언가를 지었다는 말이 된다."
+     "why": "다리는 지어진 쪽이다. built만 쓰면 다리가 무언가를 지었다는 말이 된다.",
+     "tiles": [
+      "build",
+      "were"
+     ]
     },
     {
      "kind": "choice",
@@ -2355,7 +2610,11 @@
       "boring"
      ],
      "answer": "bored",
-     "why": "지루함을 받은 쪽은 -ed. boring이면 내가 남들을 지루하게 만들었다는 말이 된다."
+     "why": "지루함을 받은 쪽은 -ed. boring이면 내가 남들을 지루하게 만들었다는 말이 된다.",
+     "tiles": [
+      "bore",
+      "bores"
+     ]
     },
     {
      "kind": "choice",
@@ -2366,7 +2625,11 @@
       "was happened"
      ],
      "answer": "happened",
-     "why": "happen·die·arrive처럼 목적어가 없는 동사는 수동을 못 만든다. 당할 대상이 애초에 없기 때문이다."
+     "why": "happen·die·arrive처럼 목적어가 없는 동사는 수동을 못 만든다. 당할 대상이 애초에 없기 때문이다.",
+     "tiles": [
+      "happen",
+      "were"
+     ]
     },
     {
      "kind": "choice",
@@ -2574,7 +2837,11 @@
       "interestinger"
      ],
      "answer": "more interesting",
-     "why": "음절이 셋 이상이면 more를 앞에 붙인다."
+     "why": "음절이 셋 이상이면 more를 앞에 붙인다.",
+     "tiles": [
+      "most",
+      "very"
+     ]
     },
     {
      "kind": "choice",
@@ -2585,7 +2852,11 @@
       "very"
      ],
      "answer": "much",
-     "why": "비교급을 강조할 때는 much·far·a lot을 쓴다. very는 비교급과 못 붙는다."
+     "why": "비교급을 강조할 때는 much·far·a lot을 쓴다. very는 비교급과 못 붙는다.",
+     "tiles": [
+      "more",
+      "many"
+     ]
     },
     {
      "kind": "choice",
@@ -2596,7 +2867,11 @@
       "than"
      ],
      "answer": "as",
-     "why": "not as ~ as가 '그만큼은 아니다'라는 틀이다."
+     "why": "not as ~ as가 '그만큼은 아니다'라는 틀이다.",
+     "tiles": [
+      "more",
+      "very"
+     ]
     },
     {
      "kind": "choice",
@@ -2607,7 +2882,11 @@
       "gooder"
      ],
      "answer": "better",
-     "why": "good의 비교급은 better, 최상급은 best로 형태가 아예 다르다."
+     "why": "good의 비교급은 better, 최상급은 best로 형태가 아예 다르다.",
+     "tiles": [
+      "best",
+      "more"
+     ]
     },
     {
      "kind": "order",
@@ -2634,7 +2913,11 @@
       "than"
      ],
      "answer": "on",
-     "why": "최상급 뒤에는 in·on·of로 범위를 준다. than은 비교급에만 붙는다."
+     "why": "최상급 뒤에는 in·on·of로 범위를 준다. than은 비교급에만 붙는다.",
+     "tiles": [
+      "to",
+      "as"
+     ]
     },
     {
      "kind": "choice",
@@ -2645,7 +2928,11 @@
       "more warm"
      ],
      "answer": "warmer",
-     "why": "음절 하나짜리는 -er. more warm은 규칙을 거꾸로 탄 말이라 어색하게 들린다."
+     "why": "음절 하나짜리는 -er. more warm은 규칙을 거꾸로 탄 말이라 어색하게 들린다.",
+     "tiles": [
+      "warmest",
+      "most"
+     ]
     },
     {
      "kind": "choice",
@@ -2656,7 +2943,11 @@
       "most good"
      ],
      "answer": "best",
-     "why": "good–better–best. 형태가 통째로 바뀌는 불규칙은 몇 개 안 된다 — bad–worse–worst도 같은 무리."
+     "why": "good–better–best. 형태가 통째로 바뀌는 불규칙은 몇 개 안 된다 — bad–worse–worst도 같은 무리.",
+     "tiles": [
+      "better",
+      "more"
+     ]
     },
     {
      "kind": "choice",
@@ -2667,7 +2958,11 @@
       "more"
      ],
      "answer": "as",
-     "why": "'~만큼'의 틀은 as ~ as. just를 앞에 붙이면 '딱 그만큼'이 된다."
+     "why": "'~만큼'의 틀은 as ~ as. just를 앞에 붙이면 '딱 그만큼'이 된다.",
+     "tiles": [
+      "than",
+      "very"
+     ]
     },
     {
      "kind": "choice",
@@ -2678,7 +2973,11 @@
       "as"
      ],
      "answer": "than",
-     "why": "-er가 나왔으면 짝은 than. as는 as ~ as로 둘이 세트일 때만 쓴다."
+     "why": "-er가 나왔으면 짝은 than. as는 as ~ as로 둘이 세트일 때만 쓴다.",
+     "tiles": [
+      "to",
+      "of"
+     ]
     },
     {
      "kind": "choice",
@@ -2884,7 +3183,11 @@
       "will snow"
      ],
      "answer": "snows",
-     "why": "if절 안에서는 미래여도 현재시제를 쓴다."
+     "why": "if절 안에서는 미래여도 현재시제를 쓴다.",
+     "tiles": [
+      "snowed",
+      "snowing"
+     ]
     },
     {
      "kind": "choice",
@@ -2895,7 +3198,11 @@
       "am"
      ],
      "answer": "were",
-     "why": "지금 그렇지 않다는 상상이라 과거형, be동사는 were가 정석이다."
+     "why": "지금 그렇지 않다는 상상이라 과거형, be동사는 were가 정석이다.",
+     "tiles": [
+      "be",
+      "is"
+     ]
     },
     {
      "kind": "choice",
@@ -2906,7 +3213,12 @@
       "will have"
      ],
      "answer": "would have",
-     "why": "과거완료 + would have p.p.가 이미 지나간 일에 대한 가정이다."
+     "why": "과거완료 + would have p.p.가 이미 지나간 일에 대한 가정이다.",
+     "tiles": [
+      "had",
+      "has"
+     ],
+     "cue": "그때 못 간 게 아쉬워요"
     },
     {
      "kind": "choice",
@@ -2917,7 +3229,11 @@
       "am"
      ],
      "answer": "were",
-     "why": "If I were you는 굳은 표현이다. 내가 네가 아니라는 사실이 전제다."
+     "why": "If I were you는 굳은 표현이다. 내가 네가 아니라는 사실이 전제다.",
+     "tiles": [
+      "be",
+      "is"
+     ]
     },
     {
      "kind": "order",
@@ -2944,7 +3260,12 @@
       "would boil"
      ],
      "answer": "boils",
-     "why": "언제나 그런 일에는 현재+현재를 쓴다. 가정이 아니라 사실 서술이다."
+     "why": "언제나 그런 일에는 현재+현재를 쓴다. 가정이 아니라 사실 서술이다.",
+     "tiles": [
+      "boiled",
+      "boiling"
+     ],
+     "cue": "언제나 그런 사실이에요"
     },
     {
      "kind": "choice",
@@ -2955,7 +3276,11 @@
       "missed"
      ],
      "answer": "miss",
-     "why": "막차를 놓치는 건 오늘 밤 실제로 벌어질 수 있는 일 — 현재 + will. missed로 바꾸는 순간 상상 놀이가 된다."
+     "why": "막차를 놓치는 건 오늘 밤 실제로 벌어질 수 있는 일 — 현재 + will. missed로 바꾸는 순간 상상 놀이가 된다.",
+     "tiles": [
+      "will",
+      "missing"
+     ]
     },
     {
      "kind": "choice",
@@ -2966,7 +3291,11 @@
       "live"
      ],
      "answer": "lived",
-     "why": "실제로는 파리에 안 산다. 과거형이 '현실이 아니다'라는 표시등이다."
+     "why": "실제로는 파리에 안 산다. 과거형이 '현실이 아니다'라는 표시등이다.",
+     "tiles": [
+      "will",
+      "living"
+     ]
     },
     {
      "kind": "choice",
@@ -2977,7 +3306,11 @@
       "stayed"
      ],
      "answer": "had stayed",
-     "why": "이미 지나간 그날 밤 이야기 — had p.p.로 한 칸 더 밀어야 '그때'가 된다. stayed면 지금의 상상으로 들린다."
+     "why": "이미 지나간 그날 밤 이야기 — had p.p.로 한 칸 더 밀어야 '그때'가 된다. stayed면 지금의 상상으로 들린다.",
+     "tiles": [
+      "have",
+      "stay"
+     ]
     },
     {
      "kind": "choice",
@@ -2988,7 +3321,11 @@
       "will"
      ],
      "answer": "would",
-     "why": "if절이 과거형(상상)이면 뒤는 would. will을 붙이면 두 절의 층이 어긋난다."
+     "why": "if절이 과거형(상상)이면 뒤는 would. will을 붙이면 두 절의 층이 어긋난다.",
+     "tiles": [
+      "am",
+      "have"
+     ]
     },
     {
      "kind": "choice",
@@ -3197,7 +3534,11 @@
       "taking"
      ],
      "answer": "to take",
-     "why": "decide는 아직 안 한 일을 향하는 동사라 to를 받는다."
+     "why": "decide는 아직 안 한 일을 향하는 동사라 to를 받는다.",
+     "tiles": [
+      "took",
+      "takes"
+     ]
     },
     {
      "kind": "choice",
@@ -3208,7 +3549,11 @@
       "to travel"
      ],
      "answer": "traveling",
-     "why": "enjoy는 -ing만 받는다. 이미 해본 일을 가리키기 때문이다."
+     "why": "enjoy는 -ing만 받는다. 이미 해본 일을 가리키기 때문이다.",
+     "tiles": [
+      "travels",
+      "traveled"
+     ]
     },
     {
      "kind": "choice",
@@ -3219,7 +3564,11 @@
       "make"
      ],
      "answer": "making",
-     "why": "at은 전치사라 뒤에 -ing가 온다."
+     "why": "at은 전치사라 뒤에 -ing가 온다.",
+     "tiles": [
+      "to",
+      "made"
+     ]
     },
     {
      "kind": "choice",
@@ -3230,7 +3579,12 @@
       "to smoke"
      ],
      "answer": "smoking",
-     "why": "끊었다는 뜻이면 stop -ing. stop to smoke는 피우려고 하던 일을 멈춘 것이다."
+     "why": "끊었다는 뜻이면 stop -ing. stop to smoke는 피우려고 하던 일을 멈춘 것이다.",
+     "tiles": [
+      "smoked",
+      "smokes"
+     ],
+     "cue": "담배를 끊었어요"
     },
     {
      "kind": "choice",
@@ -3241,7 +3595,11 @@
       "calling"
      ],
      "answer": "to call",
-     "why": "앞으로 할 일을 당부하면 to. remember calling은 이미 건 기억이 난다는 뜻이다."
+     "why": "앞으로 할 일을 당부하면 to. remember calling은 이미 건 기억이 난다는 뜻이다.",
+     "tiles": [
+      "called",
+      "calls"
+     ]
     },
     {
      "kind": "order",
@@ -3268,7 +3626,11 @@
       "seeing"
      ],
      "answer": "to see",
-     "why": "hope는 아직 안 일어난 일을 향한다. want·plan·decide와 같은 무리다."
+     "why": "hope는 아직 안 일어난 일을 향한다. want·plan·decide와 같은 무리다.",
+     "tiles": [
+      "saw",
+      "sees"
+     ]
     },
     {
      "kind": "choice",
@@ -3279,7 +3641,11 @@
       "to open"
      ],
      "answer": "opening",
-     "why": "mind는 -ing만 받는다. enjoy·finish·avoid와 같은 무리 — 부탁할 때 통째로 Would you mind -ing로 나온다."
+     "why": "mind는 -ing만 받는다. enjoy·finish·avoid와 같은 무리 — 부탁할 때 통째로 Would you mind -ing로 나온다.",
+     "tiles": [
+      "opened",
+      "opens"
+     ]
     },
     {
      "kind": "choice",
@@ -3290,7 +3656,11 @@
       "to show"
      ],
      "answer": "showing",
-     "why": "for는 전치사 — 전치사 뒤는 무조건 -ing다. Thanks for to show는 없다."
+     "why": "for는 전치사 — 전치사 뒤는 무조건 -ing다. Thanks for to show는 없다.",
+     "tiles": [
+      "showed",
+      "shows"
+     ]
     },
     {
      "kind": "choice",
@@ -3301,7 +3671,11 @@
       "to take"
      ],
      "answer": "taking",
-     "why": "avoid는 -ing만 받는다. 피한다는 건 이미 있는 일에서 몸을 빼는 것이라 -ing 쪽이다."
+     "why": "avoid는 -ing만 받는다. 피한다는 건 이미 있는 일에서 몸을 빼는 것이라 -ing 쪽이다.",
+     "tiles": [
+      "took",
+      "takes"
+     ]
     },
     {
      "kind": "choice",
@@ -3503,7 +3877,11 @@
       "on"
      ],
      "answer": "in",
-     "why": "연도·월·계절처럼 넓은 시간에는 in을 쓴다."
+     "why": "연도·월·계절처럼 넓은 시간에는 in을 쓴다.",
+     "tiles": [
+      "at",
+      "to"
+     ]
     },
     {
      "kind": "choice",
@@ -3514,7 +3892,11 @@
       "in"
      ],
      "answer": "on",
-     "why": "in the morning이 기본이지만 요일이 붙으면 on이 이긴다."
+     "why": "in the morning이 기본이지만 요일이 붙으면 on이 이긴다.",
+     "tiles": [
+      "at",
+      "to"
+     ]
     },
     {
      "kind": "choice",
@@ -3536,7 +3918,12 @@
       "in"
      ],
      "answer": "at",
-     "why": "역을 만남의 지점으로 보면 at. in the station은 건물 안이라는 뜻이 강해진다."
+     "why": "역을 만남의 지점으로 보면 at. in the station은 건물 안이라는 뜻이 강해진다.",
+     "tiles": [
+      "on",
+      "to"
+     ],
+     "cue": "역을 한 지점으로 보고 말해요"
     },
     {
      "kind": "choice",
@@ -3547,7 +3934,11 @@
       "on"
      ],
      "answer": "at",
-     "why": "시각은 시간의 한 점이라 at이다."
+     "why": "시각은 시간의 한 점이라 at이다.",
+     "tiles": [
+      "in",
+      "to"
+     ]
     },
     {
      "kind": "order",
@@ -3576,7 +3967,11 @@
       "on"
      ],
      "answer": "in",
-     "why": "월은 넓은 시간이라 in. 날짜가 붙어 좁아지면 on May 2nd로 바뀐다."
+     "why": "월은 넓은 시간이라 in. 날짜가 붙어 좁아지면 on May 2nd로 바뀐다.",
+     "tiles": [
+      "at",
+      "to"
+     ]
     },
     {
      "kind": "choice",
@@ -3587,7 +3982,11 @@
       "in"
      ],
      "answer": "on",
-     "why": "요일·날짜·기념일처럼 달력의 한 칸을 차지하는 하루는 on이다."
+     "why": "요일·날짜·기념일처럼 달력의 한 칸을 차지하는 하루는 on이다.",
+     "tiles": [
+      "at",
+      "to"
+     ]
     },
     {
      "kind": "choice",
@@ -3598,7 +3997,11 @@
       "on"
      ],
      "answer": "in",
-     "why": "택시·승용차는 안에서 걸어 다닐 수 없어 in. 기차·버스였다면 on이다."
+     "why": "택시·승용차는 안에서 걸어 다닐 수 없어 in. 기차·버스였다면 on이다.",
+     "tiles": [
+      "at",
+      "to"
+     ]
     },
     {
      "kind": "choice",
@@ -3609,7 +4012,11 @@
       "at"
      ],
      "answer": "in",
-     "why": "도시·나라처럼 넓은 곳은 in. at Paris는 도시를 지도 위 한 점으로 만들어 어색해진다."
+     "why": "도시·나라처럼 넓은 곳은 in. at Paris는 도시를 지도 위 한 점으로 만들어 어색해진다.",
+     "tiles": [
+      "on",
+      "to"
+     ]
     },
     {
      "kind": "choice",

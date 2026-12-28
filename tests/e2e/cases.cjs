@@ -199,6 +199,60 @@ module.exports = {
     await re.ctx.close()
   },
 
+  async '녹음해서 비교하기'({ openAt, ok, title, shot }) {
+    // 10일차에 돌아온 문장 — 뜻만 보고 녹음하며 말한다
+    const speakLog = [{ kind: 'produce', en: 'I have lived here for a year.', ko: '여기 산 지 일 년 됐어요.', grade: 'red', day: 4, at: 5 }]
+    const { ctx, page } = await openAt(10, 2, { state: { speakLog } })
+    await page.evaluate(() => {
+      window.__mic = []
+      window.__speechMs = 900 // 빠르기를 견주려면 원어민 소리에도 길이가 있어야 한다
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        const st = await real(c)
+        window.__mic.push(st)
+        return st
+      }
+      window.__heard = []
+      const play = HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.startsWith('blob:')) window.__heard.push(this)
+        return play.call(this)
+      }
+    })
+    await page.locator('button', { hasText: '녹음하며 말하기' }).click()
+    await page.locator('button', { hasText: '다 말했으면 누르세요' }).waitFor()
+    ok(await page.locator('button', { hasText: '말해 봤어요' }).isDisabled(), '녹음하는 동안에는 넘어가지 않음')
+    await shot(page, 'recording')
+    await page.waitForTimeout(1600)
+    await page.locator('button', { hasText: '다 말했으면 누르세요' }).click()
+    await page.locator('.compare__pair').waitFor()
+    ok((await page.locator('main').innerText()).includes('I have lived here for a year.'), '녹음을 끝내면 원문이 보임')
+    ok(await page.evaluate(() => window.__mic[0].getTracks().every((t) => t.readyState === 'ended')), '들려주기 전에 마이크를 닫음')
+    await page.waitForFunction(() => window.__heard.length > 0 && window.__heard[0].currentTime > 0.1, null, { timeout: 5000 }).catch(() => {})
+    const heard = await page.evaluate(() => ({ spoken: window.__spoken, n: window.__heard.length, at: window.__heard[0]?.currentTime }))
+    ok(heard.spoken.at(-1) === 'I have lived here for a year.' && heard.n === 1 && heard.at > 0.1, `원어민 다음에 내 소리가 나옴 (${heard.at?.toFixed(2)}초 지점)`)
+    await page.waitForFunction(() => /원어민 [\d.]+초 · 나 [\d.]+초/.test(document.querySelector('.compare')?.innerText ?? ''), null, { timeout: 6000 }).catch(() => {})
+    ok(/원어민 [\d.]+초 · 나 [\d.]+초/.test(await page.locator('.compare').innerText()), '다 듣고 나면 걸린 시간을 견줌')
+    await shot(page, 'compare')
+    const saved = await page.evaluate(() => JSON.stringify(localStorage))
+    ok(!/blob:|audio\//.test(saved), '녹음은 저장되지 않음')
+    await page.locator('button', { hasText: '술술 했어요' }).click()
+    await page.waitForTimeout(300)
+    ok((await page.evaluate(() => JSON.parse(localStorage.getItem('script-study.v1')).plan.session.speak.length)) === 1, '말한 문장으로 기록됨')
+    await ctx.close()
+
+    // 마이크를 거절해도 수업은 이어진다
+    const no = await openAt(10, 2, { state: { speakLog } })
+    await no.page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')) })
+    await no.page.locator('button', { hasText: '녹음하며 말하기' }).click()
+    await no.page.waitForTimeout(200)
+    ok((await no.page.locator('main').innerText()).includes('마이크를 쓸 수 없어요'), '거절하면 까닭을 알려 줌')
+    await no.page.locator('button', { hasText: '말해 봤어요' }).click()
+    await no.page.waitForTimeout(200)
+    ok((await no.page.locator('main').innerText()).includes('I have lived here for a year.'), '녹음 없이도 이어짐')
+    await no.ctx.close()
+  },
+
   async '빈칸 직접 채우기 (시험)'({ openAt, ok, title, shot }) {
     // 7일차 관문 시험 — 문법 1의 빈칸 문항은 조각으로 채운다
     let seen = false
@@ -227,6 +281,31 @@ module.exports = {
       await ctx.close()
     }
     ok(seen, '빈칸 직접 채우기 화면에 도달')
+  },
+
+  async '어제 고른 문장을 직접 만들기'({ openAt, ok, title, shot }) {
+    /** 조각을 차례로 올리고 확인한다. */
+    const fill = async (page, pieces) => {
+      for (const w of pieces) await page.locator('.quiz__bank').getByRole('button', { name: w, exact: true }).click()
+      await page.locator('button', { hasText: '확인' }).click()
+      await page.waitForTimeout(200)
+    }
+    // 35일차 — 상황 한 줄을 보고 여러 조각으로 만든다
+    const a = await openAt(35, 9)
+    ok((await title(a.page)) === '빈칸 채우기', '배운 다음 날 직접 채우기가 나옴')
+    ok((await a.page.locator('main').innerText()).includes('전부터 마음먹은 일이에요'), '답이 갈리는 문항에는 상황이 보임')
+    await shot(a.page, 'fill-cue')
+    await fill(a.page, ['am', 'going', 'to'])
+    ok((await a.page.locator('.quiz__verdict.is-right').count()) === 1, 'am going to로 정답')
+    await a.ctx.close()
+    // 56일차 — 관사 자리를 비우는 것도 조각이다
+    const b = await openAt(56, 9)
+    ok((await b.page.locator('.quiz__bank').innerText()).includes('아무것도 안 붙여요'), '비우는 조각은 우리말로 보임')
+    await fill(b.page, ['The'])
+    const fixed = (await b.page.locator('.result .say').innerText()).trim()
+    ok(fixed === 'Music helps me sleep.', `오답이면 고친 문장을 보임: ${fixed}`)
+    await shot(b.page, 'fill-none')
+    await b.ctx.close()
   },
 
   async '오프라인에서도 열린다'({ open, ok, title }) {

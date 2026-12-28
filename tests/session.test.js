@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import gate from '../src/data/gate-quiz.json'
 import course from '../src/data/grammar-course.json'
 import { shuffledChoices } from '../src/lib/choices.js'
 import { compileDay } from '../src/lib/compileDay.js'
 import { buildDictation, dictable, dictationTokens } from '../src/lib/dictation.js'
-import { fillBank, fillBlank, pickRespeak } from '../src/lib/session.js'
+import { SPOT_SOFT, fillBank, fillBlank, pickRespeak } from '../src/lib/session.js'
 import { SPEAK, walk100 } from './helpers.js'
 
 const days = walk100()
@@ -93,9 +94,9 @@ describe('틀린 곳 찾기', () => {
   it('틀린 문장과 맞는 문장이 섞여 나온다', () => {
     const spots = days.flatMap((d) => d.atoms.filter((a) => a.type === 'quiz-spot'))
     const right = spots.filter((a) => a.q.isRight).length
-    expect(spots.length).toBe(60)
-    expect(right).toBeGreaterThan(15)
-    expect(right).toBeLessThan(45)
+    expect(spots.length).toBe(48) // 열두 유닛 × 넷
+    expect(right).toBeGreaterThan(12)
+    expect(right).toBeLessThan(36)
     for (const a of spots) expect(a.unit.practice.indexOf(a.orig)).toBeGreaterThanOrEqual(0)
   })
 })
@@ -184,25 +185,76 @@ describe('빈칸 직접 채우기', () => {
     expect(days[0].atoms.some((a) => a.fill)).toBe(false)
   })
 
-  it('복습·시험에 나온 문항은 조각으로 채운다 — 조각으로 정답을 만들 수 있다', () => {
+  it('조각으로 정답을 만들 수 있다', () => {
     expect(fills.length).toBeGreaterThan(0)
     for (const a of fills) {
-      expect(a.reviewUnit, `${a.day}일차`).toBeTruthy()
       for (const w of a.fill.answer) expect(a.fill.bank).toContain(w)
       expect(a.fill.bank.length).toBeGreaterThanOrEqual(4)
       expect(new Set(a.fill.bank).size).toBe(a.fill.bank.length)
     }
   })
 
-  it('가짜 조각으로는 또 다른 정답이 만들어지지 않는다', () => {
+  it('배운 다음 날에는 어제 고른 문장을 만든다 — 같은 날 찾기에 나온 문장은 빼고', () => {
+    const units = new Set()
+    for (const { day, atoms } of days) {
+      const own = atoms.filter((a) => a.fill && !a.reviewUnit)
+      if (!own.length) continue
+      units.add(own[0].unit.id)
+      expect(own.length, `${day}일차`).toBeGreaterThanOrEqual(2)
+      const spotted = atoms.filter((a) => a.type === 'quiz-spot').map((a) => a.orig.sentence)
+      for (const a of own) expect(spotted, `${day}일차`).not.toContain(a.q.sentence)
+    }
+    expect(units.size).toBe(course.units.length)
+  })
+
+  const all = [...course.units.flatMap((u) => u.practice), ...Object.values(gate.grammar).flat()]
+
+  it('열두 유닛 모두 조각으로 채우는 문항이 있다', () => {
     for (const u of course.units) {
-      for (const q of u.practice) {
-        const fill = fillBank(q)
-        if (!fill) continue
-        // 가짜 조각은 두 보기의 낱말과 겹치지 않아야 한다
-        const words = q.choices.flatMap((c) => c.split(' '))
-        for (const t of q.tiles) expect(words, `${u.id} ${q.sentence}`).not.toContain(t)
+      expect(u.practice.filter(fillBank).length, u.id).toBeGreaterThanOrEqual(6)
+      expect(gate.grammar[u.id].filter(fillBank).length, u.id).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('상황에 따라 답이 갈리는 문항에는 상황이 한 줄 적혀 있다', () => {
+    for (const u of course.units) {
+      u.practice.forEach((q, i) => {
+        if (SPOT_SOFT.has(`${u.id}:${i}`) && fillBank(q)) expect(q.cue, `${u.id}:${i} ${q.sentence}`).toBeTruthy()
+      })
+    }
+    // 상황은 우리말로만 — 답의 모양을 흘리지 않는다
+    for (const q of all) if (q.cue) expect(q.cue).not.toMatch(/[a-z]/i)
+  })
+
+  it('또 다른 정답이 될 수 있는 말은 조각에 없다', () => {
+    const traps = [
+      [/fired last month|invited to the wedding|promoted twice/, ['was']], // was fired도 맞다
+      [/^You've been here before/, ['have']],
+      [/what time the café|how much a ticket/, ['is']],
+      [/^If I ___ rich|^If I ___ you/, ['was']],
+      [/just finished the book/, ['had']],
+      [/more|than the other/, ['much']],
+      [/cold as yesterday/, ['so']],
+      [/coffee ___ this street/, ['in']],
+      [/you mind turning/, ['Do']],
+      [/^The train ___ at 9:30/, ['is', 'left', 'be']],
+      [/^The (film|guy) ___/, ['whom']],
+    ]
+    for (const q of all) {
+      const fill = fillBank(q)
+      if (!fill) continue
+      for (const [re, words] of traps) {
+        if (re.test(q.sentence)) for (const w of words) expect(fill.bank, q.sentence).not.toContain(w)
       }
+    }
+  })
+
+  it('가짜 조각으로는 또 다른 정답이 만들어지지 않는다', () => {
+    for (const q of all) {
+      if (!fillBank(q)) continue
+      // 가짜 조각은 두 보기의 낱말과 겹치지 않아야 한다
+      const words = q.choices.flatMap((c) => c.split(' '))
+      for (const t of q.tiles) expect(words, q.sentence).not.toContain(t)
     }
   })
 })
